@@ -23,11 +23,11 @@ projetos (.sanim), export GIF/MP4/PNG. NADA de botão decorativo: tudo funcional
 
 ## Status dos marcos
 - [x] M1 motor raster, gestos, pressão, estabilização, undo/redo, camadas (visível/bloqueio/opacidade/blend/duplicar/excluir/reordenar), novo desenho
-- [ ] M2 16 pincéis data-driven (JSON), 4 borrachas, painel de pincéis, pincel neon por render (glow)
-- [ ] M3 Color (Basic/Gradient/Pattern, eyedropper), Palette Studio, balde + gap closing
-- [ ] M4 Timeline, onion skin configurável, reprodução, frames
-- [ ] M5 Projetos .sanim, autosave, export GIF/PNG/MP4 (Kotlin MediaCodec)
-- [ ] M6 Polimento UI, desempenho (tiles de 256px, diff de histórico), testes
+- [x] M2 16 pincéis data-driven (JSON), 4 borrachas, painel de pincéis, pincel neon por render (glow)
+- [~] M3 PARCIAL: feito = balde (tolerância, gap closing, expandir/contrair, todas camadas, sólido/gradiente 2 cores), conta-gotas, Palette Studio (criar/renomear/duplicar/excluir, editar, mover, copiar HEX, grade/lista, harmonias, recentes, import/export por JSON na área de transferência). FALTA = Gradient Editor completo (stops, radial, alpha), Pattern packs, extração de cores de imagem, reorder por arrastar, paletas por projeto (depende M5), Color Wheel próprio, undo de balde ok
+- [x] M4 frames (imagem por camada por quadro), timeline com miniaturas e reordenar (segurar e arrastar), onion skin configurável, play/pausa/loop/velocidade/FPS/duração por quadro, copiar/colar/duplicar/excluir. FALTA: seleção múltipla, intervalos.
+- [x] M5 projetos (pasta .sanim: manifest.json+.bak, PNG por camada/quadro, thumb), autosave 3s + ao pausar + ao voltar, home com miniaturas, renomear/duplicar/excluir/pastas; export GIF (LZW próprio, paleta fixa 252 cores), PNG, MP4 (Kotlin MediaCodec em android_overlay/). FALTA: paletas por projeto, dither/otimização do GIF.
+- [~] M6 PARCIAL: feito = simetria (vertical/horizontal/quadrantes), régua (linha reta), grade, travar rotação, modo foco, mesclar camada, limite de histórico por memória. FALTA = grupos de camadas, cache incremental de traço e shaders (desempenho real), dispose de imagens do histórico, tiles, seleção múltipla de quadros, paletas por projeto, M3 restante (gradient editor, patterns, extração de cor).
 
 ## Limitações conhecidas / dívidas
 - Histórico guarda ui.Image inteira por traço (memória alta em telas grandes) -> migrar para tiles/diff no M6.
@@ -39,3 +39,27 @@ projetos (.sanim), export GIF/MP4/PNG. NADA de botão decorativo: tudo funcional
 ## Log
 - Sessão 1: Fase 1 vetorial descartada. Reescrito como M1 raster.
 - Sessão 1 (fim): removido lib/theme.dart antigo (duplicado). M1 entregue, NÃO testado em compilador. Próximo: M2.
+
+## M2 (feito) — notas
+- core/brush/: brush_def (dados + 20 built-ins), brush_engine (stamping por estilo, neon em 4 passes, smudge, borrachas dstOut),
+  brush_store (brushes.json via path_provider), tool_state. UI: ui/brush_panel.dart (categorias, prévia real, sliders, salvar "meu pincel").
+- Opacidade = camada de composição (sem acúmulo); Fluxo = alpha por carimbo (acumula). Borracha de esboço = dstOut baixa + grão.
+- Dívidas M2: stamping refaz o traço inteiro a cada move (otimizar com cache incremental no M6); smudge amostra a camada base
+  (não propaga progressivamente); soft/watercolor criam shader por carimbo (cachear no M6); pincéis personalizados ainda não
+  guardam textura por imagem (pacotes de textura PNG virão no M3 junto com Pattern).
+- Regra: LiveStroke recebe CÓPIA do BrushDef (brush.copy()) para o histórico/preview não mudar se o usuário mexer nos sliders.
+- Neon: cor principal = ToolState.color; secundária opcional = ToolState.color2 (halo).
+- Próximo: M3 (cores Basic/Gradient/Pattern, eyedropper, Palette Studio, balde + gap closing).
+- Sessão 3: M3 parcial entregue (ver status). Próximo: M4 animação (timeline/onion/play), depois M5 (projetos+export), M6.
+
+## M4+M5 — notas
+- Layer.img = imagem do quadro ATUAL; Frame.imgs guarda as outras. flush()/reload() sincronizam; setFrame limpa o histórico (undo é por quadro).
+- paintDocument(frame:, onion:, paper:) é usado por canvas, miniaturas, export e thumb. Frame.id (global) nomeia os PNGs salvos.
+- MP4: MethodChannel 'sanim/mp4' -> android_overlay/.../MainActivity.kt (copiado no CI após flutter create). NV12; pode falhar em aparelhos que não aceitem esse formato.
+- Riscos conhecidos: GIF com paleta fixa (qualidade média); reabrir projeto re-grava todos os PNGs 1x; histórico com imagem inteira (M6).
+- Sessão 4: M4+M5 entregues sem compilar. Próximo: M3 restante (gradient editor, patterns, extração de cor) + M6.
+
+## M6 — notas
+- LiveStroke agora é lista (traço + espelhos). commitStroke(List) e paintDocument(live: List). Régua: _put(replace:true) mantém só 1º e último ponto.
+- Guias (grade/eixos) são desenhados só no painter da tela (não vão para export).
+- Sessão 5: M6 parcial entregue sem compilar. Próximo: fechar M3 restante + desempenho real (cache incremental) + grupos de camadas.

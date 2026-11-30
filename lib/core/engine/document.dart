@@ -1,6 +1,10 @@
+import 'dart:async';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
+import 'package:flutter/foundation.dart' show compute;
+import '../fill/flood_fill.dart';
 import 'package:flutter/material.dart';
-import 'brush.dart';
+import '../brush/brush_engine.dart';
 
 class Layer {
   final int id;
@@ -22,6 +26,24 @@ const blendModes = <String, BlendMode>{
   'Lighten': BlendMode.lighten,
 };
 
+int _fid = 0;
+
+class Frame {
+  final int id = _fid++;
+  final Map<int, ui.Image> imgs = {};
+  int hold = 1; // duração em quadros
+  Frame([Map<int, ui.Image>? m]) {
+    if (m != null) imgs.addAll(m);
+  }
+}
+
+class Onion {
+  bool on = true;
+  int before = 2, after = 1;
+  double opacity = .35;
+  Color cBefore = const Color(0xFFB5657A), cAfter = const Color(0xFF5E9C84);
+}
+
 class _Cmd {
   final VoidCallback undo, redo;
   _Cmd(this.undo, this.redo);
@@ -29,13 +51,56 @@ class _Cmd {
 
 class Document extends ChangeNotifier {
   final int w, h;
+  String id, name, folder = '';
+  int fps = 8;
+  bool loop = true, playing = false;
+  double speed = 1;
   final layers = <Layer>[];
-  int active = 0, _next = 1;
+  final frames = <Frame>[Frame()];
+  final onion = Onion();
+  int active = 0, _next = 1, cur = 0, playFrame = 0;
+  VoidCallback? onDirty;
+  Timer? _t;
+  Map<int, ui.Image>? _clip;
+  int get nextId => _next;
+  void setNext(int n) => _next = n;
   final tick = ValueNotifier<int>(0);
   final _u = <_Cmd>[], _r = <_Cmd>[];
 
-  Document(this.w, this.h) {
-    layers.add(Layer(_next++, 'Camada 1'));
+  Document(this.w, this.h, {String? id, this.name = 'Sem título', bool blank = false})
+      : id = id ?? 'd${DateTime.now().microsecondsSinceEpoch}' {
+    if (!blank) layers.add(Layer(_next++, 'Camada 1'));
+  }
+
+  /// Limita o histórico pela memória (~300 MB de imagens) em telas grandes.
+  int get maxUndo => (300000000 ~/ (w * h * 4)).clamp(8, 50);
+
+  /// Mescla a camada ativa com a de baixo em todos os quadros.
+  void mergeDown() {
+    if (active == 0) return;
+    flush();
+    final top = layers[active], low = layers[active - 1];
+    final r = Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble());
+    for (final f in frames) {
+      final a = f.imgs[top.id], b = f.imgs[low.id];
+      f.imgs.remove(top.id);
+      if (a == null || !top.visible) continue;
+      final rec = ui.PictureRecorder();
+      final c = Canvas(rec, r);
+      if (b != null) c.drawImage(b, Offset.zero, Paint());
+      c.drawImage(
+          a,
+          Offset.zero,
+          Paint()
+            ..color = Color.fromRGBO(255, 255, 255, top.opacity)
+            ..blendMode = top.blend);
+      f.imgs[low.id] = rec.endRecording().toImageSync(w, h);
+    }
+    layers.removeAt(active);
+    active--;
+    reload();
+    _fresh();
+    changed();
   }
 
   Layer get layer => layers[active];
@@ -45,11 +110,12 @@ class Document extends ChangeNotifier {
   void changed() {
     tick.value++;
     notifyListeners();
+    onDirty?.call();
   }
 
   void _push(_Cmd c) {
     _u.add(c);
-    if (_u.length > 50) _u.removeAt(0);
+    if (_u.length > maxUndo) _u.removeAt(0);
     _r.clear();
   }
 
@@ -69,7 +135,7 @@ class Document extends ChangeNotifier {
     changed();
   }
 
-  void commitStroke(LiveStroke s) {
+  void commitStroke(List<LiveStroke> ss) {
     final l = layer;
     if (l.locked || !l.visible) return;
     final before = l.img;
@@ -78,7 +144,9 @@ class Document extends ChangeNotifier {
     final c = Canvas(rec, r);
     c.saveLayer(r, Paint());
     if (before != null) c.drawImage(before, Offset.zero, Paint());
-    paintStroke(c, r, s);
+    for (final s in ss) {
+      paintStroke(c, r, s, base: before);
+    }
     c.restore();
     final after = rec.endRecording().toImageSync(w, h);
     l.img = after;
@@ -103,13 +171,17 @@ class Document extends ChangeNotifier {
   void addLayer() => _insert(Layer(_next, 'Camada ${_next++}'), active + 1);
 
   void duplicate() {
+    flush();
     final s = layer;
-    _insert(
-        Layer(_next++, '${s.name} cópia')
-          ..opacity = s.opacity
-          ..blend = s.blend
-          ..img = s.img,
-        active + 1);
+    final n = Layer(_next++, '${s.name} cópia')
+      ..opacity = s.opacity
+      ..blend = s.blend;
+    for (final f in frames) {
+      final im = f.imgs[s.id];
+      if (im != null) f.imgs[n.id] = im;
+    }
+    n.img = frames[cur].imgs[n.id];
+    _insert(n, active + 1);
   }
 
   void deleteLayer() {
@@ -126,6 +198,182 @@ class Document extends ChangeNotifier {
     changed();
   }
 
+  // ---- frames (cada quadro guarda uma imagem por camada) ----
+  void flush() {
+    for (final l in layers) {
+      final im = l.img;
+      if (im != null) {
+        frames[cur].imgs[l.id] = im;
+      } else {
+        frames[cur].imgs.remove(l.id);
+      }
+    }
+  }
+
+  void reload() {
+    for (final l in layers) {
+      l.img = frames[cur].imgs[l.id];
+    }
+  }
+
+  void _fresh() {
+    _u.clear();
+    _r.clear();
+  }
+
+  void setFrame(int i) {
+    if (i == cur || i < 0 || i >= frames.length) return;
+    flush();
+    cur = i;
+    reload();
+    _fresh();
+    changed();
+  }
+
+  void addFrame({bool dup = false}) {
+    flush();
+    frames.insert(cur + 1, dup ? (Frame(frames[cur].imgs)..hold = frames[cur].hold) : Frame());
+    cur++;
+    reload();
+    _fresh();
+    changed();
+  }
+
+  void deleteFrame(int i) {
+    flush();
+    if (frames.length == 1) {
+      frames[0].imgs.clear();
+    } else {
+      frames.removeAt(i);
+      if (i < cur) cur--;
+      cur = cur.clamp(0, frames.length - 1);
+    }
+    reload();
+    _fresh();
+    changed();
+  }
+
+  void moveFrame(int from, int to) {
+    flush();
+    frames.insert(to, frames.removeAt(from));
+    cur = to;
+    reload();
+    _fresh();
+    changed();
+  }
+
+  void copyFrame() {
+    flush();
+    _clip = Map.of(frames[cur].imgs);
+  }
+
+  void pasteFrame() {
+    if (_clip == null) return;
+    frames[cur].imgs
+      ..clear()
+      ..addAll(_clip!);
+    reload();
+    _fresh();
+    changed();
+  }
+
+  List<(int, int)> sequence() =>
+      [for (var i = 0; i < frames.length; i++) (i, (frames[i].hold * 1000 / fps).round())];
+
+  void togglePlay() {
+    if (playing) {
+      _t?.cancel();
+      playing = false;
+      changed();
+      return;
+    }
+    flush();
+    playing = true;
+    var i = 0;
+    void step() {
+      final seq = sequence();
+      if (i >= seq.length) {
+        if (!loop) {
+          playing = false;
+          changed();
+          return;
+        }
+        i = 0;
+      }
+      playFrame = seq[i].$1;
+      final ms = (seq[i].$2 / speed).round();
+      i++;
+      tick.value++;
+      _t = Timer(Duration(milliseconds: ms), step);
+    }
+
+    step();
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  Future<ui.Image> _snap({bool all = true}) async {
+    final r = Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble());
+    final rec = ui.PictureRecorder();
+    final c = Canvas(rec, r);
+    if (all) paintDocument(c, this);
+    return rec.endRecording().toImageSync(w, h);
+  }
+
+  Future<Color> sampleColor(Offset p) async {
+    final b = (await (await _snap()).toByteData(format: ui.ImageByteFormat.rawRgba))!;
+    final i = (p.dy.floor().clamp(0, h - 1).toInt() * w + p.dx.floor().clamp(0, w - 1).toInt()) * 4;
+    return Color.fromARGB(255, b.getUint8(i), b.getUint8(i + 1), b.getUint8(i + 2));
+  }
+
+  /// Balde: máscara calculada em isolate; cor sólida ou gradiente via shader (srcIn).
+  Future<void> fill(Offset p, FillOptions o, Color c1, Color c2) async {
+    final l = layer;
+    if (l.locked || !l.visible) return;
+    final ref = o.all ? await _snap() : (l.img ?? await _snap(all: false));
+    final bd = await ref.toByteData(format: ui.ImageByteFormat.rawRgba);
+    final mask = await compute(floodMask, {
+      'px': bd!.buffer.asUint8List(), 'w': w, 'h': h,
+      'sx': p.dx.floor().clamp(0, w - 1).toInt(),
+      'sy': p.dy.floor().clamp(0, h - 1).toInt(),
+      'tol': (o.tol * 255).round(), 'gap': o.gap, 'grow': o.grow,
+    });
+    final rgba = Uint8List(w * h * 4)..fillRange(0, w * h * 4, 255);
+    for (var i = 0; i < w * h; i++) {
+      rgba[i * 4 + 3] = mask[i];
+    }
+    final cm = Completer<ui.Image>();
+    ui.decodeImageFromPixels(rgba, w, h, ui.PixelFormat.rgba8888, cm.complete);
+    final m = await cm.future;
+    final r = Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble());
+    final before = l.img;
+    final rec = ui.PictureRecorder();
+    final c = Canvas(rec, r);
+    c.saveLayer(r, Paint());
+    if (before != null) c.drawImage(before, Offset.zero, Paint());
+    c.saveLayer(r, Paint());
+    c.drawImage(m, Offset.zero, Paint());
+    c.drawRect(
+        r,
+        Paint()
+          ..blendMode = BlendMode.srcIn
+          ..color = c1
+          ..shader = o.gradient
+              ? ui.Gradient.linear(Offset.zero, Offset(w.toDouble(), h.toDouble()), [c1, c2])
+              : null);
+    c.restore();
+    c.restore();
+    final after = rec.endRecording().toImageSync(w, h);
+    l.img = after;
+    _push(_Cmd(() => l.img = before, () => l.img = after));
+    changed();
+  }
+
   void move(int from, int to) {
     void mv(int a, int b) {
       layers.insert(b, layers.removeAt(a));
@@ -138,24 +386,48 @@ class Document extends ChangeNotifier {
   }
 }
 
-void paintDocument(Canvas c, Document d, {LiveStroke? live}) {
+void paintDocument(Canvas c, Document d,
+    {List<LiveStroke>? live, int? frame, bool onion = false, bool paper = true}) {
   final r = Rect.fromLTWH(0, 0, d.w.toDouble(), d.h.toDouble());
-  c.drawRect(r, Paint()..color = Colors.white);
+  final f = frame ?? d.cur;
+  if (paper) c.drawRect(r, Paint()..color = Colors.white);
   c.save();
   c.clipRect(r);
+  ui.Image? imgOf(Layer l, int i) => i == d.cur ? l.img : d.frames[i].imgs[l.id];
+  if (onion && d.onion.on && !d.playing) {
+    void ghost(int i, Color t, double op) {
+      for (final l in d.layers) {
+        final im = imgOf(l, i);
+        if (!l.visible || im == null) continue;
+        c.drawImage(im, Offset.zero,
+            Paint()..colorFilter = ColorFilter.mode(t.withOpacity(op), BlendMode.srcIn));
+      }
+    }
+
+    final o = d.onion;
+    for (var k = o.before; k >= 1; k--) {
+      if (d.cur - k >= 0) ghost(d.cur - k, o.cBefore, o.opacity * (1 - (k - 1) / (o.before + 1)));
+    }
+    for (var k = o.after; k >= 1; k--) {
+      if (d.cur + k < d.frames.length) ghost(d.cur + k, o.cAfter, o.opacity * (1 - (k - 1) / (o.after + 1)));
+    }
+  }
   for (var i = 0; i < d.layers.length; i++) {
     final l = d.layers[i];
     if (!l.visible) continue;
+    final im = imgOf(l, f);
     final lp = Paint()
       ..color = Color.fromRGBO(255, 255, 255, l.opacity)
       ..blendMode = l.blend;
-    if (live != null && i == d.active) {
+    if (live != null && f == d.cur && i == d.active) {
       c.saveLayer(r, lp);
-      if (l.img != null) c.drawImage(l.img!, Offset.zero, Paint());
-      paintStroke(c, r, live);
+      if (im != null) c.drawImage(im, Offset.zero, Paint());
+      for (final s in live) {
+        paintStroke(c, r, s, base: im);
+      }
       c.restore();
-    } else if (l.img != null) {
-      c.drawImage(l.img!, Offset.zero, lp);
+    } else if (im != null) {
+      c.drawImage(im, Offset.zero, lp);
     }
   }
   c.restore();

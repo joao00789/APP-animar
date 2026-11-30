@@ -1,33 +1,66 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
-import '../core/engine/brush.dart';
+import '../core/brush/brush_def.dart';
+import '../core/brush/tool_state.dart';
 import '../core/engine/document.dart';
+import '../core/palette/palette_state.dart';
+import '../core/project/project_store.dart';
+import 'brush_panel.dart';
+import 'export_panel.dart';
+import 'guides_panel.dart';
+import 'timeline.dart';
+import 'palette_panel.dart';
 import 'canvas_view.dart';
 import 'layers_panel.dart';
 import 'theme.dart';
 
 class EditorScreen extends StatefulWidget {
-  final int w, h;
-  const EditorScreen({super.key, required this.w, required this.h});
+  final Document doc;
+  const EditorScreen({super.key, required this.doc});
   @override
   State<EditorScreen> createState() => _EditorScreenState();
 }
 
-class _EditorScreenState extends State<EditorScreen> {
-  late final doc = Document(widget.w, widget.h);
+class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver {
+  Document get doc => widget.doc;
+  Timer? _as;
+  bool _focus = false;
   final tools = ToolState();
+  final pal = PaletteState();
   final fit = ValueNotifier<int>(0);
   bool showSliders = false;
+  BrushDef? _prev;
 
-  static const _icons = {
-    Tool.pencil: (Icons.edit, 'Lápis'),
-    Tool.ink: (Icons.draw, 'Nanquim'),
-    Tool.eraser: (Icons.auto_fix_normal, 'Borracha'),
-    Tool.softEraser: (Icons.auto_fix_high, 'Borracha suave'),
-  };
+  @override
+  void initState() {
+    super.initState();
+    tools.loadCustom();
+    pal.load();
+    doc.onDirty = () {
+      _as?.cancel();
+      _as = Timer(const Duration(seconds: 3), () => ProjectStore.save(doc));
+    };
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s != AppLifecycleState.resumed) ProjectStore.save(doc);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _as?.cancel();
+    ProjectStore.save(doc);
+    doc.onDirty = null;
+    super.dispose();
+  }
 
   Widget _btn(IconData i, VoidCallback? f, {bool on = false, String? tip}) =>
       IconButton(
+          visualDensity: VisualDensity.compact,
           tooltip: tip,
           onPressed: f,
           icon: Icon(i),
@@ -36,13 +69,24 @@ class _EditorScreenState extends State<EditorScreen> {
               foregroundColor: P.text,
               disabledForegroundColor: P.slate));
 
+  void _toggleEraser() {
+    tools.mode = Mode.draw;
+    if (tools.brush.erase) {
+      tools.select(_prev ?? builtinBrushes.first);
+    } else {
+      _prev = tools.brush.copy();
+      tools.select(builtinBrushes.firstWhere((b) => b.id == 'eraser'));
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         body: SafeArea(
           child: Column(children: [
             ListenableBuilder(listenable: doc, builder: (_, __) => _bar()),
             Expanded(child: CanvasView(doc: doc, tools: tools, fit: fit)),
-            ListenableBuilder(listenable: tools, builder: (_, __) => _dock()),
+            if (!_focus) Timeline(doc: doc),
+            if (!_focus) ListenableBuilder(listenable: tools, builder: (_, __) => _dock()),
           ]),
         ),
       );
@@ -50,63 +94,110 @@ class _EditorScreenState extends State<EditorScreen> {
   Widget _bar() => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Row(children: [
-          _btn(Icons.arrow_back, () => Navigator.pop(context)),
+          _btn(Icons.arrow_back, () async {
+            await ProjectStore.save(doc);
+            if (mounted) Navigator.pop(context);
+          }),
           Expanded(
-              child: Text('${doc.w} × ${doc.h}',
+              child: Text(doc.name,
                   style: const TextStyle(color: P.slate))),
           _btn(Icons.undo, doc.canUndo ? doc.undo : null, tip: 'Desfazer'),
           _btn(Icons.redo, doc.canRedo ? doc.redo : null, tip: 'Refazer'),
           _btn(Icons.fit_screen, () => fit.value++, tip: 'Ajustar à tela'),
           _btn(Icons.layers_outlined, () => showLayersPanel(context, doc),
               tip: 'Camadas'),
+          _btn(Icons.grid_on, () => showGuidesPanel(context, tools, _focus, (v) => setState(() => _focus = v)), tip: 'Guias e simetria'),
+          _btn(Icons.ios_share, () => showExportPanel(context, doc), tip: 'Exportar'),
         ]),
       );
 
   Widget _slider(String label, double v, double min, double max,
           void Function(double) f) =>
       Row(children: [
-        SizedBox(
-            width: 96,
-            child: Text(label, style: const TextStyle(fontSize: 13))),
+        SizedBox(width: 96, child: Text(label, style: const TextStyle(fontSize: 13))),
         Expanded(
             child: Slider(
-                value: v, min: min, max: max, onChanged: (x) => tools.set(() => f(x)))),
+                value: v.clamp(min, max),
+                min: min,
+                max: max,
+                onChanged: (x) => tools.set(() => f(x)))),
       ]);
 
-  Widget _dock() => Container(
-        padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
-        decoration: const BoxDecoration(
-            color: P.graphite,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Row(children: [
-            for (final e in _icons.entries)
-              _btn(e.value.$1, () => tools.set(() => tools.tool = e.key),
-                  on: tools.tool == e.key, tip: e.value.$2),
-            const Spacer(),
-            _btn(Icons.tune, () => setState(() => showSliders = !showSliders),
-                on: showSliders, tip: 'Ajustes'),
-            GestureDetector(
-              onTap: _color,
-              child: Container(
-                width: 36,
-                height: 36,
-                margin: const EdgeInsets.only(left: 6),
-                decoration: BoxDecoration(
-                    color: tools.color,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: P.text, width: 2)),
-              ),
+  Widget _dock() {
+    final b = tools.brush;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+      decoration: const BoxDecoration(
+          color: P.graphite,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Row(children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                  foregroundColor: P.text,
+                  side: const BorderSide(color: P.slate),
+                  alignment: Alignment.centerLeft),
+              onPressed: () => showBrushPanel(context, tools),
+              icon: const Icon(Icons.brush),
+              label: Text(b.name, overflow: TextOverflow.ellipsis),
             ),
-          ]),
-          if (showSliders) ...[
-            _slider('Tamanho ${tools.size.round()}', tools.size, 1, 120,
-                (v) => tools.size = v),
-            _slider('Opacidade', tools.opacity, .05, 1, (v) => tools.opacity = v),
-            _slider('Estabilizar', tools.stab, 0, .95, (v) => tools.stab = v),
-          ],
+          ),
+          const SizedBox(width: 6),
+          _btn(Icons.auto_fix_normal, _toggleEraser, on: b.erase, tip: 'Borracha'),
+          _btn(Icons.tune, () => setState(() => showSliders = !showSliders),
+              on: showSliders, tip: 'Ajustes'),
+          GestureDetector(
+            onTap: _color,
+            child: Container(
+              width: 36,
+              height: 36,
+              margin: const EdgeInsets.only(left: 4),
+              decoration: BoxDecoration(
+                  color: tools.color,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: P.text, width: 2)),
+            ),
+          ),
         ]),
-      );
+        Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+          _btn(Icons.format_color_fill,
+              () => tools.set(() => tools.mode = tools.mode == Mode.fill ? Mode.draw : Mode.fill),
+              on: tools.mode == Mode.fill, tip: 'Balde'),
+          _btn(Icons.colorize,
+              () => tools.set(() => tools.mode = tools.mode == Mode.pick ? Mode.draw : Mode.pick),
+              on: tools.mode == Mode.pick, tip: 'Conta-gotas'),
+          _btn(Icons.palette_outlined, () => showPalettePanel(context, tools, pal), tip: 'Paletas'),
+        ]),
+        if (showSliders || tools.mode == Mode.fill) ...[
+          if (tools.mode == Mode.fill) ..._fillSliders() else ...[
+            _slider('Tamanho ${b.size.round()}', b.size, 1, 150, (v) => b.size = v),
+            _slider('Opacidade', b.opacity, .05, 1, (v) => b.opacity = v),
+          ],
+        ],
+      ]),
+    );
+  }
+
+  List<Widget> _fillSliders() {
+    final f = tools.fill;
+    return [
+      _slider('Tolerância', f.tol, 0, .6, (v) => f.tol = v),
+      _slider('Falhas ${f.gap}px', f.gap.toDouble(), 0, 10, (v) => f.gap = v.round()),
+      _slider('Expandir ${f.grow}', f.grow.toDouble(), -4, 8, (v) => f.grow = v.round()),
+      Row(children: [
+        FilterChip(
+            label: const Text('Todas as camadas'),
+            selected: f.all,
+            onSelected: (v) => tools.set(() => f.all = v)),
+        const SizedBox(width: 8),
+        FilterChip(
+            label: const Text('Gradiente'),
+            selected: f.gradient,
+            onSelected: (v) => tools.set(() => f.gradient = v)),
+      ]),
+    ];
+  }
 
   void _color() => showModalBottomSheet(
       context: context,

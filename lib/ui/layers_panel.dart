@@ -29,6 +29,10 @@ void showLayersPanel(BuildContext context, Document doc) {
                     onPressed: doc.duplicate,
                     icon: const Icon(Icons.copy_outlined)),
                 IconButton(
+                    tooltip: 'Mesclar com a de baixo',
+                    onPressed: doc.active > 0 ? doc.mergeDown : null,
+                    icon: const Icon(Icons.call_merge)),
+                IconButton(
                     tooltip: 'Excluir',
                     onPressed: n > 1 ? doc.deleteLayer : null,
                     icon: const Icon(Icons.delete_outline)),
