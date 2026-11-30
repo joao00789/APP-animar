@@ -135,7 +135,7 @@ class _PalState extends State<_Pal> {
                             label: Text(p.list[i].name + (p.list[i].global ? '' : ' •proj')),
                             selected: p.sel == i,
                             selectedColor: P.violet,
-                            onSelected: (_) { p.sel = i; p.notifyListeners(); })),
+                            onSelected: (_) { p.sel = i; p.bump(); })),
                   ActionChip(
                       avatar: const Icon(Icons.add, size: 16),
                       label: const Text('Nova'),
@@ -146,7 +146,7 @@ class _PalState extends State<_Pal> {
                   const SizedBox(width:8),
                   ActionChip(
                       avatar: const Icon(Icons.folder_open, size: 16),
-                      label: const Text('Nova (projeto)'),
+                      label: Text('Nova (projeto)'),
                       onPressed: () async {
                         final n = await _ask('Paleta do projeto', 'Paleta projeto');
                         if (n != null && n.isNotEmpty) p.createProject(n);
@@ -270,7 +270,7 @@ class _GradientTab extends StatelessWidget {
       Row(children:[const SizedBox(width:100,child:Text('Ângulo')), Expanded(child: Slider(value:g.angle, min:0, max:6.283, onChanged:(v)=>tools.set(()=>g.angle=v)))]),
       Container(height:56, decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: LinearGradient(colors: [for(final s in g.stops) s.color], transform: GradientRotation(g.angle))),),
       const SizedBox(height:8),
-      const Text('O gradiente é aplicado pelo balde quando "Gradiente" está ativo.', style: TextStyle(color:P.slate,fontSize:12)),
+      Text('O gradiente é aplicado pelo balde quando "Gradiente" está ativo.', style: TextStyle(color:P.slate,fontSize:12)),
     ]);
   });
 }
@@ -282,7 +282,7 @@ class _PatternTab extends StatelessWidget {
     final pats = ['none','dots','lines','grid','checker','diag','cross','diamonds'];
     final names = {'none':'Sólido','dots':'Pontos','lines':'Linhas','grid':'Grade','checker':'Xadrez','diag':'Diagonal','cross':'Cruz','diamonds':'Losangos'};
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children:[
-      SwitchListTile(dense:true, title: const Text('Usar padrão no balde'), value: tools.fill.pattern!='none', onChanged:(v)=>tools.set(()=>tools.fill.pattern=v?'dots':'none')),
+      SwitchListTile(dense:true, title: Text('Usar padrão no balde'), value: tools.fill.pattern!='none', onChanged:(v)=>tools.set(()=>tools.fill.pattern=v?'dots':'none')),
       Wrap(spacing:8, runSpacing:8, children:[for(final p in pats.where((x)=>x!='none')) ChoiceChip(label: Text(names[p]!), selected: tools.fill.pattern==p, selectedColor:P.violet, onSelected: (_)=>tools.set((){tools.fill.pattern=p;}))]),
       const SizedBox(height:8),
       Row(children:[const SizedBox(width:100,child:Text('Escala')), Expanded(child: Slider(value: tools.fill.patternScale, min:6, max:64, onChanged:(v)=>tools.set(()=>tools.fill.patternScale=v)))]),

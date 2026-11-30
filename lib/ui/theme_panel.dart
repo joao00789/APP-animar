@@ -27,7 +27,7 @@ class _ThemePanel extends StatelessWidget {
       return Padding(
         padding: EdgeInsets.fromLTRB(16,16,16,16+MediaQuery.of(context).viewInsets.bottom),
         child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          const Text('Temas', style: TextStyle(fontSize:18, fontWeight: FontWeight.w600)),
+          Text('Temas', style: TextStyle(fontSize:18, fontWeight: FontWeight.w600)),
           const SizedBox(height:10),
           Wrap(children:[for(final s in st.presets) chip(s, st.current.id==s.id)]),
           if (st.custom.isNotEmpty) ...[const SizedBox(height:8), Text('Personalizados', style: TextStyle(color:P.slate)), Wrap(children:[for(final s in st.custom) chip(s, st.current.id==s.id)])],

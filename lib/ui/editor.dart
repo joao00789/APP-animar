@@ -124,7 +124,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
     _di(Icons.color_lens_outlined, 'Temas do app', ()=>showThemePanel(context)),
     _di(Icons.ios_share, 'Exportar', ()=>showExportPanel(context, doc)),
     const Divider(),
-    SwitchListTile(title: const Text('Modo foco'), value: _focus, onChanged:(v){ setState(()=>_focus=v); }),
+    SwitchListTile(title: Text('Modo foco'), value: _focus, onChanged:(v){ setState(()=>_focus=v); }),
   ])));
   Widget _di(IconData i, String t, VoidCallback f) => ListTile(leading: Icon(i, color:P.text), title: Text(t, style: TextStyle(color:P.text)), onTap:(){ Navigator.pop(context); f(); });
 

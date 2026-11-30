@@ -111,6 +111,8 @@ class PaletteState extends ChangeNotifier {
     _commit();
   }
 
+  void bump() => _commit();
+
   String export() => jsonEncode(cur.toJson());
   bool import(String s) {
     try {

@@ -57,7 +57,7 @@ class _ExportState extends State<_Export> {
         if (o.fmt != Fmt.mp4)
           SwitchListTile(dense: true, title: const Text('Fundo transparente'), value: o.transparent, onChanged: busy ? null : (v) => setState(() => o.transparent = v)),
         if (o.fmt == Fmt.gif)
-          SwitchListTile(dense: true, title: const Text('Repetir em loop'), value: o.loop, onChanged: busy ? null : (v) => setState(() => o.loop = v)),
+          SwitchListTile(dense: true, title: Text('Repetir em loop'), value: o.loop, onChanged: busy ? null : (v) => setState(() => o.loop = v)),
         ValueListenableBuilder<double>(valueListenable: prog, builder: (_, v, __) => busy ? LinearProgressIndicator(value: v) : const SizedBox(height: 4)),
         const SizedBox(height: 6),
         Text(msg, style: TextStyle(color: P.slate)),

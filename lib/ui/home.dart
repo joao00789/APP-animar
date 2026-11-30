@@ -55,12 +55,12 @@ class _HomeState extends State<HomeScreen> {
     final ok = await showDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
-              title: const Text('Novo projeto'),
+              title: Text('Novo projeto'),
               content: SingleChildScrollView(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   TextField(controller: nc, decoration: const InputDecoration(labelText: 'Nome')),
                   const SizedBox(height: 8),
-                  const Align(alignment: Alignment.centerLeft, child: Text('Presets de dimensão', style: TextStyle(color:P.slate))),
+                  Align(alignment: Alignment.centerLeft, child: Text('Presets de dimensão', style: TextStyle(color:P.slate))),
                   const SizedBox(height:6),
                   Wrap(spacing: 6, runSpacing:6, children: [
                     for (final p in presets) ActionChip(label: Text('${p.$1} ${p.$2}×${p.$3}'), onPressed: () { wc.text = '${p.$2}'; hc.text = '${p.$3}'; }),
@@ -117,7 +117,7 @@ class _HomeState extends State<HomeScreen> {
     final folders = {for (final i in items) if (i.folder.isNotEmpty) i.folder};
     final shown = items.where((i) => folder.isEmpty || i.folder == folder).toList();
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(backgroundColor: P.violet, onPressed: _new, icon: const Icon(Icons.add), label: const Text('Novo')),
+      floatingActionButton: FloatingActionButton.extended(backgroundColor: P.violet, onPressed: _new, icon: const Icon(Icons.add), label: Text('Novo')),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -134,7 +134,7 @@ class _HomeState extends State<HomeScreen> {
               ])),
             Expanded(
               child: shown.isEmpty
-                  ? const Center(child: Text('Nenhum projeto ainda.\nToque em Novo para começar.', textAlign: TextAlign.center, style: TextStyle(color: P.slate)))
+                  ? Center(child: Text('Nenhum projeto ainda.\nToque em Novo para começar.', textAlign: TextAlign.center, style: TextStyle(color: P.slate)))
                   : GridView.builder(
                       padding: const EdgeInsets.only(top: 8, bottom: 80),
                       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: .85),

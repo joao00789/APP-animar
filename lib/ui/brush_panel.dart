@@ -132,7 +132,7 @@ class _PanelState extends State<_Panel> {
                         child: OutlinedButton.icon(
                             onPressed: t.saveCurrent,
                             icon: const Icon(Icons.bookmark_add_outlined),
-                            label: const Text('Salvar como meu pincel'))),
+                            label: Text('Salvar como meu pincel'))),
                     if (b.custom) ...[
                       const SizedBox(width: 8),
                       IconButton(
