@@ -1,15 +1,31 @@
 import 'package:flutter/material.dart';
-import 'ui/theme.dart';
+import 'ui/app_scope.dart';
+import 'ui/app_theme.dart';
 import 'ui/home.dart';
+import 'ui/theme.dart';
 
-void main() => runApp(const App());
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final theme = AppThemeState();
+  await theme.load();
+  P.bind(theme);
+  runApp(App(theme: theme));
+}
 
 class App extends StatelessWidget {
-  const App({super.key});
+  final AppThemeState theme;
+  const App({super.key, required this.theme});
   @override
-  Widget build(BuildContext c) => MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Studio Anim',
-      theme: buildTheme(),
-      home: const HomeScreen());
+  Widget build(BuildContext c) => AppScope(
+        state: theme,
+        child: AnimatedBuilder(
+          animation: theme,
+          builder: (_, __) => MaterialApp(
+            debugShowCheckedModeBanner: false,
+            title: 'Studio Anim',
+            theme: buildTheme(theme),
+            home: const HomeScreen(),
+          ),
+        ),
+      );
 }

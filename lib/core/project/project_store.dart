@@ -92,6 +92,7 @@ class ProjectStore {
       ],
       'frames': frames,
       'palettes': d.projectPalettes,
+      'paper': {'tex': d.paperTex, 'tint': d.paperTint, 'intensity': d.paperIntensity},
     });
     for (final f in dir.listSync()) {
       if (f is File && f.path.endsWith('.png') && !keep.contains(f.uri.pathSegments.last)) f.deleteSync();
@@ -116,6 +117,12 @@ class ProjectStore {
     ]);
     d.setNext(m['next']);
     d.projectPalettes = (m['palettes'] as List?) ?? [];
+    final ppr = m['paper'] as Map?;
+    if (ppr != null) {
+      d.paperTex = ppr['tex'] as String? ?? 'plain';
+      d.paperTint = ppr['tint'] as int? ?? 0xFFFFFFFF;
+      d.paperIntensity = (ppr['intensity'] as num?)?.toDouble() ?? 0.15;
+    }
     d.frames.clear();
     for (final f in m['frames']) {
       final fr = Frame()..hold = f['hold'];

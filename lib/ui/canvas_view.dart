@@ -67,6 +67,9 @@ class _CanvasViewState extends State<CanvasView> {
     }
   }
 
+  Offset? _shapeStart;
+  double _shapePr = 1;
+
   void _down(PointerDownEvent e) {
     if (widget.doc.playing) return;
     _ptrs[e.pointer] = e.localPosition;
@@ -75,16 +78,51 @@ class _CanvasViewState extends State<CanvasView> {
       _tap = _toDoc(e.localPosition);
     } else if (_ptrs.length == 1 && !_gesture) {
       t.addHistory(t.color);
-      _stab = Stabilizer(t.line ? 0 : t.brush.smooth);
+      final p = _toDoc(e.localPosition);
+      _shapeStart = p; _shapePr = _pressure(e);
+      _stab = Stabilizer((t.line || t.shape != ShapeKind.none) ? 0 : t.brush.smooth);
       final n = 1 + mirrorFns(t.sym, widget.doc.w.toDouble(), widget.doc.h.toDouble()).length;
       _live = [for (var i = 0; i < n; i++) LiveStroke(t.brush.copy(), t.color, t.color2)];
-      _put(_stab!.add(_toDoc(e.localPosition)), _pressure(e));
+      _put(_stab!.add(p), _shapePr);
     } else if (_ptrs.length >= 2) {
       _gesture = true;
       _live = [];
-      _tap = null;
+      _tap = null; _shapeStart = null;
     }
     widget.doc.tick.value++;
+  }
+
+  Offset _snapAngle(Offset a, Offset b) {
+    final d = b - a;
+    final ang = math.atan2(d.dy, d.dx);
+    final step = math.pi / 4;
+    final snapped = (ang / step).round() * step;
+    if ((ang - snapped).abs() < 0.12) {
+      final len = d.distance;
+      return a + Offset(math.cos(snapped), math.sin(snapped)) * len;
+    }
+    return b;
+  }
+
+  void _shapePoints(Offset a, Offset b, double pr) {
+    final t = widget.tools;
+    final pts = <Offset>[];
+    if (t.shape == ShapeKind.line || t.line) {
+      final bb = t.shape == ShapeKind.line ? _snapAngle(a,b) : b;
+      pts.addAll([a, bb]);
+    } else if (t.shape == ShapeKind.rect) {
+      final r = Rect.fromPoints(a,b);
+      pts.addAll([r.topLeft,r.topRight,r.bottomRight,r.bottomLeft,r.topLeft]);
+    } else if (t.shape == ShapeKind.ellipse) {
+      final r = Rect.fromPoints(a,b);
+      for (int i=0;i<=64;i++){ final ang=i/64*math.pi*2; pts.add(Offset(r.center.dx + r.width/2*math.cos(ang), r.center.dy + r.height/2*math.sin(ang))); }
+    }
+    final d = widget.doc;
+    final mirrors = [ (Offset p)=>p, ...mirrorFns(t.sym, d.w.toDouble(), d.h.toDouble())];
+    for (var i=0;i<_live.length && i<mirrors.length;i++) {
+      final s = _live[i]; s.pts.clear();
+      for (final p in pts) s.pts.add(StrokePoint(mirrors[i](p), pr));
+    }
   }
 
   void _move(PointerMoveEvent e) {
@@ -96,7 +134,13 @@ class _CanvasViewState extends State<CanvasView> {
       final k = _ptrs.keys.take(2).toList();
       _xform(prev[k[0]]!, prev[k[1]]!, _ptrs[k[0]]!, _ptrs[k[1]]!);
     } else if (_live.isNotEmpty) {
-      _put(_stab!.add(_toDoc(e.localPosition)), _pressure(e), replace: widget.tools.line);
+      final t = widget.tools;
+      final p = _toDoc(e.localPosition);
+      if (t.shape != ShapeKind.none || t.line) {
+        _shapePoints(_shapeStart ?? p, p, _pressure(e));
+      } else {
+        _put(_stab!.add(p), _pressure(e));
+      }
       widget.doc.tick.value++;
     }
   }
@@ -122,6 +166,7 @@ class _CanvasViewState extends State<CanvasView> {
       if (commit && _live.isNotEmpty && !_gesture) widget.doc.commitStroke(_live);
       if (commit && _tap != null && !_gesture) _action(_tap!);
       _tap = null;
+      _shapeStart = null;
       _live = [];
       _gesture = false;
       widget.doc.tick.value++;
@@ -190,11 +235,48 @@ class _CanvasPainter extends CustomPainter {
       }
     }
     if (t.sym != Sym.off) {
-      final p = Paint()..color = P.accent..strokeWidth = 1.5 / sc;
+      final p = Paint()..color = P.accent.withOpacity(.7)..strokeWidth = 1.5 / sc;
       if (t.sym == Sym.v || t.sym == Sym.both) c.drawLine(Offset(w / 2, 0), Offset(w / 2, h), p);
       if (t.sym == Sym.h || t.sym == Sym.both) c.drawLine(Offset(0, h / 2), Offset(w, h / 2), p);
     }
     c.restore();
+    if (t.rulers) _drawRulers(c, size, m(), w, h);
+  }
+
+  void _drawRulers(Canvas c, Size size, Matrix4 m, double dw, double dh) {
+    final sc = m.getMaxScaleOnAxis();
+    final tx = m.getTranslation().x;
+    final ty = m.getTranslation().y;
+    const rw = 22.0;
+    c.drawRect(Rect.fromLTWH(0, 0, size.width, rw), Paint()..color = P.graphite.withOpacity(.92));
+    c.drawRect(Rect.fromLTWH(0, 0, rw, size.height), Paint()..color = P.graphite.withOpacity(.92));
+    final tp = Paint()..color = P.text.withOpacity(.7)..strokeWidth = 1;
+    final textStyle = TextStyle(color: P.text.withOpacity(.75), fontSize: 9);
+    final startX = ((-tx / sc) / 50).floor() * 50.0;
+    for (double x = startX; x <= (-tx + size.width) / sc; x += 50) {
+      final sx = tx + x * sc;
+      if (sx < rw) continue;
+      c.drawLine(Offset(sx, rw - 6), Offset(sx, rw), tp);
+      final sp = TextPainter(text: TextSpan(text: x.toInt().toString(), style: textStyle), textDirection: TextDirection.ltr)..layout();
+      sp.paint(c, Offset(sx + 2, 2));
+      for (int i = 1; i < 5; i++) {
+        final mx = sx + i * 10 * sc;
+        if (mx > rw && mx < size.width) c.drawLine(Offset(mx, rw - 3), Offset(mx, rw), tp);
+      }
+    }
+    final startY = ((-ty / sc) / 50).floor() * 50.0;
+    for (double y = startY; y <= (-ty + size.height) / sc; y += 50) {
+      final sy = ty + y * sc;
+      if (sy < rw) continue;
+      c.drawLine(Offset(rw - 6, sy), Offset(rw, sy), tp);
+      final sp = TextPainter(text: TextSpan(text: y.toInt().toString(), style: textStyle), textDirection: TextDirection.ltr)..layout();
+      c.save(); c.translate(2, sy + 2); c.rotate(-math.pi / 2); sp.paint(c, Offset.zero); c.restore();
+      for (int i = 1; i < 5; i++) {
+        final my = sy + i * 10 * sc;
+        if (my > rw && my < size.height) c.drawLine(Offset(rw - 3, my), Offset(rw, my), tp);
+      }
+    }
+    c.drawRect(Rect.fromLTWH(0, 0, rw, rw), Paint()..color = P.bg.withOpacity(.95));
   }
 
   @override

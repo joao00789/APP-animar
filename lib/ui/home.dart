@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/engine/document.dart';
 import '../core/project/project_store.dart';
 import 'editor.dart';
+import 'theme_panel.dart';
 import 'theme.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -46,7 +47,11 @@ class _HomeState extends State<HomeScreen> {
         wc = TextEditingController(text: '1080'),
         hc = TextEditingController(text: '1080'),
         fc = TextEditingController(text: '8');
-    const presets = [('1080²', 1080, 1080), ('1280×720', 1280, 720), ('720×1280', 720, 1280), ('2048²', 2048, 2048)];
+    const presets = [
+      ('Quadrado', 1080, 1080), ('Retrato', 1080, 1920), ('Paisagem', 1920, 1080),
+      ('Story', 1080, 1350), ('4K Quadrado', 2048, 2048), ('A4 Retrato', 2480, 3508),
+      ('Tela HD', 1280, 720), ('Tablet', 1600, 2560),
+    ];
     final ok = await showDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
@@ -55,9 +60,12 @@ class _HomeState extends State<HomeScreen> {
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   TextField(controller: nc, decoration: const InputDecoration(labelText: 'Nome')),
                   const SizedBox(height: 8),
-                  Wrap(spacing: 6, children: [
-                    for (final p in presets) ActionChip(label: Text(p.$1), onPressed: () { wc.text = '${p.$2}'; hc.text = '${p.$3}'; }),
+                  const Align(alignment: Alignment.centerLeft, child: Text('Presets de dimensão', style: TextStyle(color:P.slate))),
+                  const SizedBox(height:6),
+                  Wrap(spacing: 6, runSpacing:6, children: [
+                    for (final p in presets) ActionChip(label: Text('${p.$1} ${p.$2}×${p.$3}'), onPressed: () { wc.text = '${p.$2}'; hc.text = '${p.$3}'; }),
                   ]),
+                  const SizedBox(height:8),
                   Row(children: [
                     Expanded(child: TextField(controller: wc, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Largura'))),
                     const SizedBox(width: 8),
@@ -114,7 +122,10 @@ class _HomeState extends State<HomeScreen> {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Studio Anim', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
+            Row(children:[
+              const Expanded(child: Text('Studio Anim', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700))),
+              IconButton(onPressed: ()=>showThemePanel(context), icon: const Icon(Icons.color_lens_outlined))
+            ]),
             const SizedBox(height: 10),
             if (folders.isNotEmpty)
               SizedBox(height: 40, child: ListView(scrollDirection: Axis.horizontal, children: [
@@ -130,18 +141,22 @@ class _HomeState extends State<HomeScreen> {
                       itemCount: shown.length,
                       itemBuilder: (_, i) {
                         final p = shown[i];
-                        return GestureDetector(
-                          onTap: () async { final d = await ProjectStore.load(p.id); if (d != null && mounted) _open(d); },
-                          onLongPress: () => _menu(p),
-                          child: Container(
-                            decoration: BoxDecoration(color: P.graphite, borderRadius: BorderRadius.circular(14)),
-                            padding: const EdgeInsets.all(8),
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Expanded(child: Center(child: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.file(File(p.thumb), fit: BoxFit.contain, errorBuilder: (_, __, ___) => Container(color: Colors.white))))),
-                              const SizedBox(height: 6),
-                              Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                              Text('${p.w}×${p.h} · ${_date(p.modified)}', style: const TextStyle(fontSize: 11, color: P.slate)),
-                            ]),
+                        return TweenAnimationBuilder<double>(
+                          tween: Tween(begin:.96,end:1), duration: Duration(milliseconds: 220 + i*30),
+                          builder: (_,v,ch)=>Transform.scale(scale:v, child: Opacity(opacity:v, child: ch)),
+                          child: GestureDetector(
+                            onTap: () async { final d = await ProjectStore.load(p.id); if (d != null && mounted) _open(d); },
+                            onLongPress: () => _menu(p),
+                            child: Container(
+                              decoration: BoxDecoration(color: P.graphite, borderRadius: BorderRadius.circular(14), boxShadow:[BoxShadow(color: Colors.black.withOpacity(.12), blurRadius:8, offset: const Offset(0,3))]),
+                              padding: const EdgeInsets.all(8),
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Expanded(child: Center(child: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.file(File(p.thumb), fit: BoxFit.contain, errorBuilder: (_, __, ___) => Container(color: Colors.white))))),
+                                const SizedBox(height: 6),
+                                Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                                Text('${p.w}×${p.h} · ${_date(p.modified)}', style: const TextStyle(fontSize: 11, color: P.slate)),
+                              ]),
+                            ),
                           ),
                         );
                       },

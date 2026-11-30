@@ -13,15 +13,16 @@ class Timeline extends StatelessWidget {
       onPressed: f,
       icon: Icon(i, size: 22),
       style: IconButton.styleFrom(
-          backgroundColor: on ? P.violet : Colors.transparent, foregroundColor: P.text));
+          backgroundColor: on ? P.violet.withOpacity(.9) : Colors.transparent, foregroundColor: P.text));
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: Listenable.merge([doc, doc.tick]),
         builder: (ctx, _) {
           final sel = doc.playing ? doc.playFrame : doc.cur;
-          final th = 56.0, tw = th * doc.w / doc.h;
-          return Container(
+          final th = 58.0, tw = th * doc.w / doc.h;
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
             color: P.bg,
             padding: const EdgeInsets.only(top: 4),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -29,11 +30,14 @@ class Timeline extends StatelessWidget {
                 scrollDirection: Axis.horizontal,
                 child: Row(children: [
                   _b(Icons.skip_previous, () => doc.setFrame(math.max(0, doc.cur - 1)), tip: 'Anterior'),
-                  _b(doc.playing ? Icons.pause : Icons.play_arrow, doc.togglePlay, on: doc.playing, tip: 'Reproduzir'),
+                  _b(doc.playing ? Icons.pause_circle_filled : Icons.play_circle_fill, doc.togglePlay, on: doc.playing, tip: 'Reproduzir'),
                   _b(Icons.skip_next, () => doc.setFrame(math.min(doc.frames.length - 1, doc.cur + 1)), tip: 'Próximo'),
                   _b(Icons.repeat, () { doc.loop = !doc.loop; doc.changed(); }, on: doc.loop, tip: 'Loop'),
                   _b(Icons.layers, () => _onion(ctx), on: doc.onion.on, tip: 'Casca de cebola'),
-                  TextButton(onPressed: () => _timing(ctx), child: Text('${doc.fps} fps')),
+                  const SizedBox(width:4),
+                  ChoiceChip(label: Text('${doc.fps} fps'), selected: false, onSelected: (_)=>_timing(ctx)),
+                  const SizedBox(width:4),
+                  ChoiceChip(label: Text('Quadro ${sel+1}/${doc.frames.length}'), selected: true, selectedColor: P.violet.withOpacity(.35), onSelected: (_)=>_framePicker(ctx)),
                   _b(Icons.add_box_outlined, doc.addFrame, tip: 'Novo quadro'),
                   _b(Icons.control_point_duplicate, () => doc.addFrame(dup: true), tip: 'Duplicar quadro'),
                   _b(Icons.copy, doc.copyFrame, tip: 'Copiar conteúdo'),
@@ -42,35 +46,35 @@ class Timeline extends StatelessWidget {
                 ]),
               ),
               SizedBox(
-                height: th + 14,
+                height: th + 18,
                 child: ReorderableListView.builder(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
-                  buildDefaultDragHandles: true,
+                  buildDefaultDragHandles: false,
                   itemCount: doc.frames.length,
-                  onReorder: (o, n) {
-                    if (n > o) n -= 1;
-                    if (o != n) doc.moveFrame(o, n);
-                  },
-                  itemBuilder: (_, i) => GestureDetector(
+                  onReorder: (o, n) { if (n > o) n -= 1; if (o != n) doc.moveFrame(o, n); },
+                  itemBuilder: (_, i) => ReorderableDelayedDragStartListener(
                     key: ValueKey(doc.frames[i].id),
-                    onTap: () => doc.setFrame(i),
-                    child: Container(
-                      width: tw + 6,
-                      margin: const EdgeInsets.only(right: 6, bottom: 4),
-                      decoration: BoxDecoration(
+                    index: i,
+                    child: GestureDetector(
+                      onTap: () => doc.setFrame(i),
+                      onLongPress: ()=>_frameMenu(ctx, i),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        width: tw + 8,
+                        margin: const EdgeInsets.only(right: 6, bottom: 4),
+                        decoration: BoxDecoration(
+                            color: i==sel?P.violet.withOpacity(.15):Colors.transparent,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: i == sel ? P.accent : P.slate.withOpacity(.7), width: i==sel?2:1)),
+                        child: ClipRRect(
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: i == sel ? P.accent : P.slate, width: 2)),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
-                        child: Stack(children: [
-                          Positioned.fill(child: CustomPaint(painter: _Th(doc, i))),
-                          Positioned(
-                              left: 3,
-                              bottom: 1,
-                              child: Text('${i + 1}${doc.frames[i].hold > 1 ? ' ×${doc.frames[i].hold}' : ''}',
-                                  style: const TextStyle(fontSize: 10, color: Colors.black54))),
-                        ]),
+                          child: Stack(children: [
+                            Positioned.fill(child: CustomPaint(painter: _Th(doc, i))),
+                            Positioned(left: 3, top: 2, child: Container(padding: const EdgeInsets.symmetric(horizontal:4,vertical:1), decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(6)), child: Text('${i + 1}', style: const TextStyle(fontSize: 10, color: Colors.white)))),
+                            if (doc.frames[i].hold>1) Positioned(right:3,bottom:2,child: Container(padding: const EdgeInsets.symmetric(horizontal:4,vertical:1), decoration: BoxDecoration(color:P.accent.withOpacity(.85), borderRadius: BorderRadius.circular(6)), child: Text('x${doc.frames[i].hold}', style: TextStyle(fontSize:10,color:P.bg,fontWeight:FontWeight.w700)))),
+                          ]),
+                        ),
                       ),
                     ),
                   ),
@@ -80,6 +84,19 @@ class Timeline extends StatelessWidget {
           );
         },
       );
+
+  void _framePicker(BuildContext ctx) {
+    showModalBottomSheet(context: ctx, builder: (_)=>SafeArea(child: SizedBox(height:320, child: Column(children:[
+      const SizedBox(height:12), const Text('Ir para quadro', style: TextStyle(fontWeight:FontWeight.w600)),
+      Expanded(child: GridView.builder(padding: const EdgeInsets.all(12), gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 6, mainAxisSpacing:8, crossAxisSpacing:8), itemCount: doc.frames.length, itemBuilder: (_,i)=>InkWell(onTap:(){ doc.setFrame(i); Navigator.pop(ctx); }, child: Container(alignment: Alignment.center, decoration: BoxDecoration(color: i==doc.cur?P.violet:P.graphite, borderRadius: BorderRadius.circular(10)), child: Text('${i+1}'))))),
+    ]))));
+  }
+
+  void _frameMenu(BuildContext ctx, int i) => showModalBottomSheet(context: ctx, builder: (_)=>Column(mainAxisSize: MainAxisSize.min, children:[
+    ListTile(leading: const Icon(Icons.copy), title: const Text('Duplicar aqui'), onTap:(){ Navigator.pop(ctx); doc.setFrame(i); doc.addFrame(dup:true); }),
+    ListTile(leading: const Icon(Icons.timelapse), title: const Text('Duração do quadro'), onTap:(){ Navigator.pop(ctx); doc.setFrame(i); _timing(ctx); }),
+    ListTile(leading: const Icon(Icons.delete_outline), title: const Text('Excluir quadro'), onTap:(){ Navigator.pop(ctx); doc.deleteFrame(i); }),
+  ]));
 
   void _onion(BuildContext ctx) => showModalBottomSheet(
       context: ctx,
@@ -91,15 +108,6 @@ class Timeline extends StatelessWidget {
                   SizedBox(width: 110, child: Text(t)),
                   Expanded(child: Slider(value: v, min: mn, max: mx, divisions: div, onChanged: (x) { f(x); doc.changed(); })),
                 ]);
-            Widget colors(Color cur, void Function(Color) f) => Row(children: [
-                  for (final c in [0xFFB5657A, 0xFF5E9C84, 0xFF6C8FD0, 0xFFD0A24E, 0xFF9A7BD0])
-                    GestureDetector(
-                        onTap: () { f(Color(c)); doc.changed(); },
-                        child: Container(
-                            width: 28, height: 28, margin: const EdgeInsets.only(right: 8),
-                            decoration: BoxDecoration(color: Color(c), shape: BoxShape.circle,
-                                border: Border.all(color: cur.value == c ? Colors.white : Colors.transparent, width: 2)))),
-                ]);
             return Padding(
               padding: const EdgeInsets.all(16),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -107,9 +115,6 @@ class Timeline extends StatelessWidget {
                 s('Anteriores ${o.before}', o.before.toDouble(), 0, 4, (v) => o.before = v.round(), div: 4),
                 s('Posteriores ${o.after}', o.after.toDouble(), 0, 4, (v) => o.after = v.round(), div: 4),
                 s('Opacidade', o.opacity, .1, .8, (v) => o.opacity = v),
-                Row(children: [const Text('Anteriores  '), colors(o.cBefore, (c) => o.cBefore = c)]),
-                const SizedBox(height: 8),
-                Row(children: [const Text('Posteriores '), colors(o.cAfter, (c) => o.cAfter = c)]),
               ]),
             );
           }));
@@ -121,18 +126,10 @@ class Timeline extends StatelessWidget {
           builder: (_, __) => Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Row(children: [
-                    SizedBox(width: 130, child: Text('Quadros/s: ${doc.fps}')),
-                    Expanded(child: Slider(value: doc.fps.toDouble(), min: 1, max: 30, divisions: 29, onChanged: (v) { doc.fps = v.round(); doc.changed(); })),
-                  ]),
-                  Row(children: [
-                    SizedBox(width: 130, child: Text('Duração do quadro: ${doc.frames[doc.cur].hold}')),
-                    Expanded(child: Slider(value: doc.frames[doc.cur].hold.toDouble(), min: 1, max: 12, divisions: 11, onChanged: (v) { doc.frames[doc.cur].hold = v.round(); doc.changed(); })),
-                  ]),
-                  Wrap(spacing: 8, children: [
-                    for (final v in [.5, 1.0, 2.0])
-                      ChoiceChip(label: Text('Velocidade ${v}x'), selected: doc.speed == v, onSelected: (_) { doc.speed = v; doc.changed(); }),
-                  ]),
+                  const Text('Timing', style: TextStyle(fontWeight:FontWeight.w600)),
+                  Row(children: [SizedBox(width: 130, child: Text('FPS: ${doc.fps}')), Expanded(child: Slider(value: doc.fps.toDouble(), min: 1, max: 30, divisions: 29, onChanged: (v) { doc.fps = v.round(); doc.changed(); }))]),
+                  Row(children: [SizedBox(width: 130, child: Text('Hold quadro: ${doc.frames[doc.cur].hold}')), Expanded(child: Slider(value: doc.frames[doc.cur].hold.toDouble(), min: 1, max: 12, divisions: 11, onChanged: (v) { doc.frames[doc.cur].hold = v.round(); doc.changed(); }))]),
+                  Wrap(spacing: 8, children: [for (final v in [.5, 1.0, 2.0]) ChoiceChip(label: Text('${v}x'), selected: doc.speed == v, selectedColor: P.violet, onSelected: (_) { doc.speed = v; doc.changed(); })]),
                 ]),
               )));
 }
@@ -142,13 +139,7 @@ class _Th extends CustomPainter {
   final int i;
   _Th(this.d, this.i) : super(repaint: d);
   @override
-  void paint(Canvas c, Size s) {
-    c.save();
-    c.scale(s.width / d.w);
-    paintDocument(c, d, frame: i);
-    c.restore();
-  }
-
+  void paint(Canvas c, Size s) { c.save(); c.scale(s.width / d.w); paintDocument(c, d, frame: i); c.restore(); }
   @override
   bool shouldRepaint(covariant CustomPainter o) => true;
 }

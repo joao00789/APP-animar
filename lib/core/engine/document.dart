@@ -58,6 +58,9 @@ class Document extends ChangeNotifier {
   final layers = <Layer>[];
   final frames = <Frame>[Frame()];
   final onion = Onion();
+  String paperTex = 'plain'; // plain,dots,grid,lines,kraft,cold
+  int paperTint = 0xFFFFFFFF;
+  double paperIntensity = 0.15;
   int active = 0, _next = 1, cur = 0, playFrame = 0;
   VoidCallback? onDirty;
   Timer? _t;
@@ -420,7 +423,10 @@ void paintDocument(Canvas c, Document d,
     {List<LiveStroke>? live, int? frame, bool onion = false, bool paper = true}) {
   final r = Rect.fromLTWH(0, 0, d.w.toDouble(), d.h.toDouble());
   final f = frame ?? d.cur;
-  if (paper) c.drawRect(r, Paint()..color = Colors.white);
+  if (paper) {
+    c.drawRect(r, Paint()..color = Color(d.paperTint));
+    _paintPaperTex(c, r, d.paperTex, d.paperIntensity);
+  }
   c.save();
   c.clipRect(r);
   ui.Image? imgOf(Layer l, int i) => i == d.cur ? l.img : d.frames[i].imgs[l.id];

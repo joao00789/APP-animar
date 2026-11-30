@@ -6,12 +6,15 @@ import 'brush_def.dart';
 import 'brush_store.dart';
 
 enum Mode { draw, fill, pick }
+enum ShapeKind { none, line, rect, ellipse }
 
 class ToolState extends ChangeNotifier {
   Mode mode = Mode.draw;
   Sym sym = Sym.off;
-  bool line = false, grid = false, lockRot = false;
+  bool line = false, grid = false, lockRot = false, rulers = false;
   double gridSize = 64;
+  ShapeKind shape = ShapeKind.none;
+  bool shapeFill = false;
   final fill = FillOptions();
   final grad = GradientModel.def();
   final history = <Color>[];
