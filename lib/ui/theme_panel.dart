@@ -30,7 +30,7 @@ class _ThemePanel extends StatelessWidget {
           const Text('Temas', style: TextStyle(fontSize:18, fontWeight: FontWeight.w600)),
           const SizedBox(height:10),
           Wrap(children:[for(final s in st.presets) chip(s, st.current.id==s.id)]),
-          if (st.custom.isNotEmpty) ...[const SizedBox(height:8), const Text('Personalizados', style: TextStyle(color:P.slate)), Wrap(children:[for(final s in st.custom) chip(s, st.current.id==s.id)])],
+          if (st.custom.isNotEmpty) ...[const SizedBox(height:8), Text('Personalizados', style: TextStyle(color:P.slate)), Wrap(children:[for(final s in st.custom) chip(s, st.current.id==s.id)])],
           const SizedBox(height:12),
           FilledButton.icon(style: FilledButton.styleFrom(backgroundColor:P.violet), onPressed: ()=>_edit(context, st), icon: const Icon(Icons.tune), label: const Text('Personalizar tema')),
         ])),

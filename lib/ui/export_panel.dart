@@ -60,7 +60,7 @@ class _ExportState extends State<_Export> {
           SwitchListTile(dense: true, title: const Text('Repetir em loop'), value: o.loop, onChanged: busy ? null : (v) => setState(() => o.loop = v)),
         ValueListenableBuilder<double>(valueListenable: prog, builder: (_, v, __) => busy ? LinearProgressIndicator(value: v) : const SizedBox(height: 4)),
         const SizedBox(height: 6),
-        Text(msg, style: const TextStyle(color: P.slate)),
+        Text(msg, style: TextStyle(color: P.slate)),
         const SizedBox(height: 8),
         SizedBox(width: double.infinity, child: FilledButton(style: FilledButton.styleFrom(backgroundColor: P.violet), onPressed: busy ? null : _go, child: const Text('Exportar e compartilhar'))),
       ]),

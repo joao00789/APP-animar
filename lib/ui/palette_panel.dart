@@ -286,7 +286,7 @@ class _PatternTab extends StatelessWidget {
       Wrap(spacing:8, runSpacing:8, children:[for(final p in pats.where((x)=>x!='none')) ChoiceChip(label: Text(names[p]!), selected: tools.fill.pattern==p, selectedColor:P.violet, onSelected: (_)=>tools.set((){tools.fill.pattern=p;}))]),
       const SizedBox(height:8),
       Row(children:[const SizedBox(width:100,child:Text('Escala')), Expanded(child: Slider(value: tools.fill.patternScale, min:6, max:64, onChanged:(v)=>tools.set(()=>tools.fill.patternScale=v)))]),
-      Container(height:56, decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: P.graphite), child: Center(child: Text(tools.fill.pattern=='none'?'Selecione um padrão':'Padrão: ${names[tools.fill.pattern]??tools.fill.pattern}', style: const TextStyle(color:P.slate)))),
+      Container(height:56, decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: P.graphite), child: Center(child: Text(tools.fill.pattern=='none'?'Selecione um padrão':'Padrão: ${names[tools.fill.pattern]??tools.fill.pattern}', style: TextStyle(color:P.slate)))),
     ]);
   });
 }

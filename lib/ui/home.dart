@@ -154,7 +154,7 @@ class _HomeState extends State<HomeScreen> {
                                 Expanded(child: Center(child: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.file(File(p.thumb), fit: BoxFit.contain, errorBuilder: (_, __, ___) => Container(color: Colors.white))))),
                                 const SizedBox(height: 6),
                                 Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                                Text('${p.w}×${p.h} · ${_date(p.modified)}', style: const TextStyle(fontSize: 11, color: P.slate)),
+                                Text('${p.w}×${p.h} · ${_date(p.modified)}', style: TextStyle(fontSize: 11, color: P.slate)),
                               ]),
                             ),
                           ),

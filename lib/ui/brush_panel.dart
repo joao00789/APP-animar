@@ -163,7 +163,7 @@ class _PanelState extends State<_Panel> {
             child: Stack(children: [
               Positioned.fill(
                   child: e.erase
-                      ? const Icon(Icons.auto_fix_normal, color: P.text)
+                      ? Icon(Icons.auto_fix_normal, color: P.text)
                       : CustomPaint(painter: _Prev(e, t.color, t.color2))),
               Positioned(
                   left: 6,
