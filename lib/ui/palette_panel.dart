@@ -171,8 +171,8 @@ class _PalState extends State<_Pal> {
                 IconButton(tooltip: grid ? 'Lista' : 'Grade', icon: Icon(grid ? Icons.view_list : Icons.grid_view), onPressed: () => setState(() => grid = !grid)),
               ]),
               if (cs.isEmpty)
-                const Padding(
-                    padding: EdgeInsets.all(16),
+                Padding(
+                    padding: const EdgeInsets.all(16),
                     child: Text('Paleta vazia. Toque em + para adicionar a cor atual.', style: TextStyle(color: P.slate))),
               if (grid)
                 SizedBox(

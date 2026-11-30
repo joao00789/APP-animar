@@ -383,25 +383,41 @@ class Document extends ChangeNotifier {
     final bg = Paint()..blendMode = BlendMode.srcIn..color = c2;
     c.drawRect(r, bg);
     final fg = Paint()..blendMode = BlendMode.srcIn..color = c1;
-    final s = scale.clamp(4, 128);
+    final double s = scale.clamp(4.0, 128.0).toDouble();
     for (double y = 0; y < r.height; y += s) {
       for (double x = 0; x < r.width; x += s) {
         switch (pat) {
           case 'dots':
-            c.drawCircle(Offset(x+s/2,y+s/2), s*0.25, fg);
+            c.drawCircle(Offset(x + s / 2, y + s / 2), s * 0.25, fg);
             break;
           case 'lines':
-            c.drawRect(Rect.fromLTWH(x, y, r.width<s? r.width:s, s*0.2), fg); x=r.width; break;
+            c.drawRect(Rect.fromLTWH(x, y, r.width < s ? r.width : s, s * 0.2), fg);
+            x = r.width;
+            break;
           case 'grid':
-            c.drawRect(Rect.fromLTWH(x, y, s, 1), fg); c.drawRect(Rect.fromLTWH(x, y, 1, s), fg); break;
+            c.drawRect(Rect.fromLTWH(x, y, s, 1.0), fg);
+            c.drawRect(Rect.fromLTWH(x, y, 1.0, s), fg);
+            break;
           case 'checker':
-            if (((x/s).floor()+ (y/s).floor())%2==0) c.drawRect(Rect.fromLTWH(x,y,s,s), fg); break;
+            if (((x / s).floor() + (y / s).floor()) % 2 == 0) c.drawRect(Rect.fromLTWH(x, y, s, s), fg);
+            break;
           case 'diag':
-            c.drawLine(Offset(x,y+s), Offset(x+s,y), fg..strokeWidth=s*0.15..style=PaintingStyle.stroke); fg.style=PaintingStyle.fill; break;
+            c.drawLine(Offset(x, y + s), Offset(x + s, y), fg..strokeWidth = s * 0.15..style = PaintingStyle.stroke);
+            fg.style = PaintingStyle.fill;
+            break;
           case 'cross':
-            c.drawRect(Rect.fromLTWH(x+s*0.4,y,s*0.2,s), fg); c.drawRect(Rect.fromLTWH(x,y+s*0.4,s,s*0.2), fg); break;
+            c.drawRect(Rect.fromLTWH(x + s * 0.4, y, s * 0.2, s), fg);
+            c.drawRect(Rect.fromLTWH(x, y + s * 0.4, s, s * 0.2), fg);
+            break;
           case 'diamonds':
-            final pth=Path()..moveTo(x+s/2,y)..lineTo(x+s,y+s/2)..lineTo(x+s/2,y+s)..lineTo(x,y+s/2)..close(); c.drawPath(pth, fg); break;
+            final pth = Path()
+              ..moveTo(x + s / 2, y)
+              ..lineTo(x + s, y + s / 2)
+              ..lineTo(x + s / 2, y + s)
+              ..lineTo(x, y + s / 2)
+              ..close();
+            c.drawPath(pth, fg);
+            break;
         }
       }
     }
@@ -467,4 +483,45 @@ void paintDocument(Canvas c, Document d,
     }
   }
   c.restore();
+}
+
+
+void _paintPaperTex(Canvas c, Rect r, String tex, double intensity) {
+  if (tex == 'plain' || intensity <= 0) return;
+  final double a = intensity.clamp(0.0, 0.5).toDouble();
+  final Color base = tex == 'kraft'
+      ? const Color(0xFFBCA77A)
+      : (tex == 'cold' ? const Color(0xFFD7DFE8) : const Color(0xFF000000));
+  final p = Paint()..color = base.withOpacity(tex == 'kraft' || tex == 'cold' ? a * 0.5 : a * 0.25);
+  switch (tex) {
+    case 'dots':
+      for (double y = 16; y < r.height; y += 16) {
+        for (double x = 16; x < r.width; x += 16) {
+          c.drawCircle(Offset(x, y), 1.2, p);
+        }
+      }
+      break;
+    case 'grid':
+      for (double x = 0; x < r.width; x += 32) {
+        c.drawRect(Rect.fromLTWH(x, 0, 1, r.height), p);
+      }
+      for (double y = 0; y < r.height; y += 32) {
+        c.drawRect(Rect.fromLTWH(0, y, r.width, 1), p);
+      }
+      break;
+    case 'lines':
+      for (double y = 32; y < r.height; y += 32) {
+        c.drawRect(Rect.fromLTWH(0, y, r.width, 1), p);
+      }
+      break;
+    case 'kraft':
+    case 'cold':
+      c.drawRect(r, Paint()..color = base.withOpacity(a * 0.25));
+      for (double y = 0; y < r.height; y += 8) {
+        for (double x = (y % 16 == 0 ? 0.0 : 4.0); x < r.width; x += 8) {
+          c.drawCircle(Offset(x, y), 0.8, Paint()..color = Colors.black.withOpacity(a * 0.08));
+        }
+      }
+      break;
+  }
 }

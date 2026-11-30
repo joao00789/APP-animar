@@ -71,8 +71,8 @@ class _PanelState extends State<_Panel> {
                 padding: const EdgeInsets.all(12),
                 child: Column(children: [
                   if (list.isEmpty)
-                    const Padding(
-                        padding: EdgeInsets.all(24),
+                    Padding(
+                        padding: const EdgeInsets.all(24),
                         child: Text('Nenhum pincel aqui ainda.',
                             style: TextStyle(color: P.slate))),
                   GridView.count(
