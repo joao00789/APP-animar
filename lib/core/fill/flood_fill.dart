@@ -6,7 +6,9 @@ class FillOptions {
   int gap = 3; // fechamento de falhas em px
   int grow = 1; // expandir (+) / contrair (-) em px
   bool all = false; // considerar todas as camadas
-  bool gradient = false; // usa cor -> cor secundária (ou branco)
+  bool gradient = false; // usa gradiente
+  String pattern = 'none'; // none,dots,lines,grid,checker,diag,cross,diamonds
+  double patternScale = 16;
 }
 
 Uint8List _dilate(Uint8List s, int w, int h, int r) {

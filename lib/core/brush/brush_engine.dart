@@ -86,19 +86,24 @@ void _stamps(Canvas c, LiveStroke s, Color col) {
               ..strokeWidth = math.max(1, sz * .04)
               ..color = _a(col, al * .7));
       case Style.grain:
-        for (var k = 0; k < 6; k++) {
+        final count = math.max(3, (6 * d.density).round());
+        final rad = sz / 2;
+        for (var k = 0; k < count; k++) {
           final t = _h(n * 7 + k) * 6.2832;
-          final rr = math.sqrt(_h(n * 13 + k + 3)) * sz / 2;
-          c.drawCircle(pos + Offset(math.cos(t), math.sin(t)) * rr,
-              math.max(.6, sz * .09), p);
+          final rr = math.sqrt(_h(n * 13 + k + 3)) * rad;
+          final dot = math.max(.5, sz * (.05 + .06 * (1 - d.hardness)));
+          c.drawCircle(pos + Offset(math.cos(t), math.sin(t)) * rr, dot, p);
         }
       case Style.bristle:
         final an = ang + d.rotation;
-        for (var k = -2; k <= 2; k++) {
-          final o = Offset(-math.sin(an), math.cos(an)) * (k * sz * .2);
+        final hairs = math.max(3, (5 * d.density).round());
+        final half = (hairs - 1) / 2;
+        for (var k = 0; k < hairs; k++) {
+          final off = (k - half) * sz * .18;
+          final o = Offset(-math.sin(an), math.cos(an)) * off;
           final h2 = _h(n * 5 + k + 9);
-          final cc = Color.lerp(col, h2 > .5 ? Colors.white : Colors.black, .12 * h2)!;
-          c.drawCircle(pos + o, sz * .13,
+          final cc = Color.lerp(col, h2 > .5 ? Colors.white : Colors.black, .1 + .15 * d.texture)!;
+          c.drawCircle(pos + o, sz * (.09 + .04 * d.hardness),
               Paint()..isAntiAlias = true..color = _a(cc, al * (.7 + .3 * h2)));
         }
       case Style.pixel:

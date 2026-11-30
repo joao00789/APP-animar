@@ -62,6 +62,7 @@ class Document extends ChangeNotifier {
   VoidCallback? onDirty;
   Timer? _t;
   Map<int, ui.Image>? _clip;
+  List<dynamic> projectPalettes = [];
   int get nextId => _next;
   void setNext(int n) => _next = n;
   final tick = ValueNotifier<int>(0);
@@ -332,7 +333,7 @@ class Document extends ChangeNotifier {
   }
 
   /// Balde: máscara calculada em isolate; cor sólida ou gradiente via shader (srcIn).
-  Future<void> fill(Offset p, FillOptions o, Color c1, Color c2) async {
+  Future<void> fill(Offset p, FillOptions o, Color c1, Color c2, {Shader? gradShader}) async {
     final l = layer;
     if (l.locked || !l.visible) return;
     final ref = o.all ? await _snap() : (l.img ?? await _snap(all: false));
@@ -358,20 +359,49 @@ class Document extends ChangeNotifier {
     if (before != null) c.drawImage(before, Offset.zero, Paint());
     c.saveLayer(r, Paint());
     c.drawImage(m, Offset.zero, Paint());
-    c.drawRect(
-        r,
-        Paint()
-          ..blendMode = BlendMode.srcIn
-          ..color = c1
-          ..shader = o.gradient
-              ? ui.Gradient.linear(Offset.zero, Offset(w.toDouble(), h.toDouble()), [c1, c2])
-              : null);
+    final fillPaint = Paint()..blendMode = BlendMode.srcIn..color = c1;
+    if (o.pattern != 'none') {
+      _paintPattern(c, r, o.pattern, o.patternScale, c1, c2);
+    } else if (o.gradient) {
+      fillPaint.shader = gradShader ?? ui.Gradient.linear(Offset.zero, Offset(w.toDouble(), h.toDouble()), [c1, c2]);
+      c.drawRect(r, fillPaint);
+    } else {
+      c.drawRect(r, fillPaint);
+    }
     c.restore();
     c.restore();
     final after = rec.endRecording().toImageSync(w, h);
     l.img = after;
     _push(_Cmd(() => l.img = before, () => l.img = after));
     changed();
+  }
+
+  void _paintPattern(Canvas c, Rect r, String pat, double scale, Color c1, Color c2) {
+    final bg = Paint()..blendMode = BlendMode.srcIn..color = c2;
+    c.drawRect(r, bg);
+    final fg = Paint()..blendMode = BlendMode.srcIn..color = c1;
+    final s = scale.clamp(4, 128);
+    for (double y = 0; y < r.height; y += s) {
+      for (double x = 0; x < r.width; x += s) {
+        switch (pat) {
+          case 'dots':
+            c.drawCircle(Offset(x+s/2,y+s/2), s*0.25, fg);
+            break;
+          case 'lines':
+            c.drawRect(Rect.fromLTWH(x, y, r.width<s? r.width:s, s*0.2), fg); x=r.width; break;
+          case 'grid':
+            c.drawRect(Rect.fromLTWH(x, y, s, 1), fg); c.drawRect(Rect.fromLTWH(x, y, 1, s), fg); break;
+          case 'checker':
+            if (((x/s).floor()+ (y/s).floor())%2==0) c.drawRect(Rect.fromLTWH(x,y,s,s), fg); break;
+          case 'diag':
+            c.drawLine(Offset(x,y+s), Offset(x+s,y), fg..strokeWidth=s*0.15..style=PaintingStyle.stroke); fg.style=PaintingStyle.fill; break;
+          case 'cross':
+            c.drawRect(Rect.fromLTWH(x+s*0.4,y,s*0.2,s), fg); c.drawRect(Rect.fromLTWH(x,y+s*0.4,s,s*0.2), fg); break;
+          case 'diamonds':
+            final pth=Path()..moveTo(x+s/2,y)..lineTo(x+s,y+s/2)..lineTo(x+s/2,y+s)..lineTo(x,y+s/2)..close(); c.drawPath(pth, fg); break;
+        }
+      }
+    }
   }
 
   void move(int from, int to) {

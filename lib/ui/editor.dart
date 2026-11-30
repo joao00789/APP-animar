@@ -36,24 +36,29 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
   void initState() {
     super.initState();
     tools.loadCustom();
-    pal.load();
+    pal.load().then((_) { pal.loadProjectPalettes(doc.projectPalettes); if (mounted) setState((){}); });
     doc.onDirty = () {
       _as?.cancel();
-      _as = Timer(const Duration(seconds: 3), () => ProjectStore.save(doc));
+      _as = Timer(const Duration(seconds: 3), _save);
     };
     WidgetsBinding.instance.addObserver(this);
   }
 
+  Future<void> _save() async {
+    doc.projectPalettes = pal.projectPalettesJson();
+    await _save();
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (s != AppLifecycleState.resumed) ProjectStore.save(doc);
+    if (s != AppLifecycleState.resumed) _save();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _as?.cancel();
-    ProjectStore.save(doc);
+    _save();
     doc.onDirty = null;
     super.dispose();
   }
@@ -185,16 +190,10 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
       _slider('Tolerância', f.tol, 0, .6, (v) => f.tol = v),
       _slider('Falhas ${f.gap}px', f.gap.toDouble(), 0, 10, (v) => f.gap = v.round()),
       _slider('Expandir ${f.grow}', f.grow.toDouble(), -4, 8, (v) => f.grow = v.round()),
-      Row(children: [
-        FilterChip(
-            label: const Text('Todas as camadas'),
-            selected: f.all,
-            onSelected: (v) => tools.set(() => f.all = v)),
-        const SizedBox(width: 8),
-        FilterChip(
-            label: const Text('Gradiente'),
-            selected: f.gradient,
-            onSelected: (v) => tools.set(() => f.gradient = v)),
+      Wrap(spacing:8, children: [
+        FilterChip(label: const Text('Todas as camadas'), selected: f.all, onSelected: (v) => tools.set(() => f.all = v)),
+        FilterChip(label: const Text('Gradiente'), selected: f.gradient, onSelected: (v) => tools.set(() { f.gradient = v; if(v) f.pattern='none'; })),
+        FilterChip(label: const Text('Padrão'), selected: f.pattern!='none', onSelected: (v) => tools.set(() { f.pattern = v ? 'dots' : 'none'; if(v) f.gradient=false; })),
       ]),
     ];
   }

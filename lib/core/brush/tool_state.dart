@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../engine/symmetry.dart';
 import '../fill/flood_fill.dart';
+import '../fill/gradient_model.dart';
 import 'brush_def.dart';
 import 'brush_store.dart';
 
@@ -12,6 +13,7 @@ class ToolState extends ChangeNotifier {
   bool line = false, grid = false, lockRot = false;
   double gridSize = 64;
   final fill = FillOptions();
+  final grad = GradientModel.def();
   final history = <Color>[];
   void addHistory(Color c) {
     history.remove(c);

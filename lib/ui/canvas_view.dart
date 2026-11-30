@@ -139,7 +139,9 @@ class _CanvasViewState extends State<CanvasView> {
         t.mode = Mode.draw;
       });
     } else {
-      await d.fill(p, t.fill, t.color, t.color2 ?? Colors.white);
+      final r = Rect.fromLTWH(0,0,d.w.toDouble(), d.h.toDouble());
+      final shader = t.fill.gradient ? t.grad.shader(r) : null;
+      await d.fill(p, t.fill, t.color, t.color2 ?? Colors.white, gradShader: shader);
     }
   }
 

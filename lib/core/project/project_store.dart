@@ -91,6 +91,7 @@ class ProjectStore {
            'opacity': l.opacity, 'blend': l.blend.index}
       ],
       'frames': frames,
+      'palettes': d.projectPalettes,
     });
     for (final f in dir.listSync()) {
       if (f is File && f.path.endsWith('.png') && !keep.contains(f.uri.pathSegments.last)) f.deleteSync();
@@ -114,6 +115,7 @@ class ProjectStore {
           ..blend = BlendMode.values[l['blend']]
     ]);
     d.setNext(m['next']);
+    d.projectPalettes = (m['palettes'] as List?) ?? [];
     d.frames.clear();
     for (final f in m['frames']) {
       final fr = Frame()..hold = f['hold'];

@@ -1,9 +1,14 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
+import 'package:image_picker/image_picker.dart';
 import '../core/brush/tool_state.dart';
 import '../core/color/harmony.dart';
+import '../core/fill/gradient_model.dart';
 import '../core/palette/palette_state.dart';
+import 'color_wheel.dart';
 import 'theme.dart';
 
 void showPalettePanel(BuildContext c, ToolState t, PaletteState p) =>
@@ -20,6 +25,7 @@ class _Pal extends StatefulWidget {
 
 class _PalState extends State<_Pal> {
   bool grid = true;
+  int tab = 0; // 0 basic, 1 gradient, 2 pattern
   ToolState get t => widget.t;
   PaletteState get p => widget.p;
 
@@ -68,14 +74,6 @@ class _PalState extends State<_Pal> {
                   if (c != null) p.edit(i, c);
                 }),
             ListTile(
-                leading: const Icon(Icons.arrow_back),
-                title: const Text('Mover para trás'),
-                onTap: () { p.move(i, -1); Navigator.pop(context); }),
-            ListTile(
-                leading: const Icon(Icons.arrow_forward),
-                title: const Text('Mover para frente'),
-                onTap: () { p.move(i, 1); Navigator.pop(context); }),
-            ListTile(
                 leading: const Icon(Icons.copy),
                 title: Text('Copiar ${hex(Color(p.cur.colors[i]))}'),
                 onTap: () { Clipboard.setData(ClipboardData(text: hex(Color(p.cur.colors[i])))); Navigator.pop(context); }),
@@ -84,6 +82,21 @@ class _PalState extends State<_Pal> {
                 title: const Text('Remover'),
                 onTap: () { p.removeAt(i); Navigator.pop(context); }),
           ]));
+
+  Future<void> _extractFromImage() async {
+    try {
+      final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 200, maxHeight: 200);
+      if (x == null) return;
+      final bytes = await x.readAsBytes();
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      final bd = await frame.image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      if (bd == null) return;
+      final colors = PaletteState.extractFromRgba(bd.buffer.asUint8List());
+      if (colors.isEmpty) return;
+      p.create('Da imagem', colors);
+    } catch (_) {}
+  }
 
   Widget _sw(Color c, VoidCallback tap, [VoidCallback? long]) => GestureDetector(
       onTap: tap,
@@ -105,6 +118,12 @@ class _PalState extends State<_Pal> {
           return SizedBox(
             height: MediaQuery.of(context).size.height * .8,
             child: ListView(padding: const EdgeInsets.all(14), children: [
+              Row(children: [
+                for (final e in ['Basic','Gradient','Pattern'].asMap().entries)
+                  Padding(padding: const EdgeInsets.only(right:8), child: ChoiceChip(label: Text(e.value), selected: tab==e.key, selectedColor: P.violet, onSelected: (_)=>setState(()=>tab=e.key))),
+              ]),
+              const SizedBox(height:8),
+              if (tab == 0) ...[
               SizedBox(
                 height: 40,
                 child: ListView(scrollDirection: Axis.horizontal, children: [
@@ -113,7 +132,7 @@ class _PalState extends State<_Pal> {
                         padding: const EdgeInsets.only(right: 8),
                         child: ChoiceChip(
                             avatar: CircleAvatar(backgroundColor: Color(p.list[i].tint), radius: 6),
-                            label: Text(p.list[i].name),
+                            label: Text(p.list[i].name + (p.list[i].global ? '' : ' •proj')),
                             selected: p.sel == i,
                             selectedColor: P.violet,
                             onSelected: (_) { p.sel = i; p.notifyListeners(); })),
@@ -124,10 +143,19 @@ class _PalState extends State<_Pal> {
                         final n = await _ask('Nome da paleta', 'Nova paleta');
                         if (n != null && n.isNotEmpty) p.create(n);
                       }),
+                  const SizedBox(width:8),
+                  ActionChip(
+                      avatar: const Icon(Icons.folder_open, size: 16),
+                      label: const Text('Nova (projeto)'),
+                      onPressed: () async {
+                        final n = await _ask('Paleta do projeto', 'Paleta projeto');
+                        if (n != null && n.isNotEmpty) p.createProject(n);
+                      }),
                 ]),
               ),
               Row(children: [
                 IconButton(tooltip: 'Adicionar cor atual', icon: const Icon(Icons.add_circle_outline), onPressed: () => p.addColor(t.color)),
+                IconButton(tooltip: 'Extrair de imagem', icon: const Icon(Icons.image_outlined), onPressed: _extractFromImage),
                 IconButton(
                     tooltip: 'Renomear',
                     icon: const Icon(Icons.drive_file_rename_outline),
@@ -136,48 +164,35 @@ class _PalState extends State<_Pal> {
                       if (n != null && n.isNotEmpty) p.rename(n);
                     }),
                 IconButton(tooltip: 'Duplicar', icon: const Icon(Icons.copy_all_outlined), onPressed: p.duplicate),
-                IconButton(
-                    tooltip: 'Cor da paleta',
-                    icon: Icon(Icons.circle, color: Color(p.cur.tint)),
-                    onPressed: () async {
-                      final c = await _pick(Color(p.cur.tint));
-                      if (c != null) p.setTint(c);
-                    }),
                 IconButton(tooltip: 'Excluir', icon: const Icon(Icons.delete_outline), onPressed: p.delete),
                 const Spacer(),
-                IconButton(
-                    tooltip: 'Copiar paleta (JSON)',
-                    icon: const Icon(Icons.upload_outlined),
-                    onPressed: () => Clipboard.setData(ClipboardData(text: p.export()))),
-                IconButton(
-                    tooltip: 'Colar paleta (JSON)',
-                    icon: const Icon(Icons.download_outlined),
-                    onPressed: () async {
-                      final d = await Clipboard.getData('text/plain');
-                      if (d?.text != null) p.import(d!.text!);
-                    }),
-                IconButton(
-                    tooltip: grid ? 'Lista' : 'Grade',
-                    icon: Icon(grid ? Icons.view_list : Icons.grid_view),
-                    onPressed: () => setState(() => grid = !grid)),
+                IconButton(tooltip: 'Copiar paleta (JSON)', icon: const Icon(Icons.upload_outlined), onPressed: () => Clipboard.setData(ClipboardData(text: p.export()))),
+                IconButton(tooltip: 'Colar paleta (JSON)', icon: const Icon(Icons.download_outlined), onPressed: () async { final d = await Clipboard.getData('text/plain'); if (d?.text != null) p.import(d!.text!); }),
+                IconButton(tooltip: grid ? 'Lista' : 'Grade', icon: Icon(grid ? Icons.view_list : Icons.grid_view), onPressed: () => setState(() => grid = !grid)),
               ]),
               if (cs.isEmpty)
                 const Padding(
                     padding: EdgeInsets.all(16),
                     child: Text('Paleta vazia. Toque em + para adicionar a cor atual.', style: TextStyle(color: P.slate))),
               if (grid)
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (var i = 0; i < cs.length; i++) _sw(Color(cs[i]), () => t.set(() => t.color = Color(cs[i])), () => _menu(i)),
-                ])
+                SizedBox(
+                  height: mathMax(60, ((cs.length/6).ceil()*52).toDouble()),
+                  child: ReorderableWrapOrGrid(colors: cs, onTap: (i)=>t.set(()=>t.color=Color(cs[i])), onLong:(i)=>_menu(i), onReorder: p.reorder, selected: t.color),
+                )
               else
-                for (var i = 0; i < cs.length; i++)
-                  ListTile(
+                ReorderableListView.builder(
+                  shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+                  buildDefaultDragHandles: true, itemCount: cs.length,
+                  onReorder: p.reorder,
+                  itemBuilder: (_, i)=>ListTile(
+                    key: ValueKey('c$i-${cs[i]}'),
                     dense: true,
                     leading: _sw(Color(cs[i]), () => t.set(() => t.color = Color(cs[i]))),
                     title: Text(hex(Color(cs[i]))),
                     onTap: () => t.set(() => t.color = Color(cs[i])),
                     trailing: IconButton(icon: const Icon(Icons.more_vert), onPressed: () => _menu(i)),
                   ),
+                ),
               const SizedBox(height: 16),
               const Text('Gerar a partir da cor atual', style: TextStyle(fontWeight: FontWeight.w600)),
               Wrap(spacing: 8, children: [
@@ -190,8 +205,88 @@ class _PalState extends State<_Pal> {
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final c in t.history) _sw(c, () => t.set(() => t.color = c), () => p.addColor(c)),
               ]),
+              const SizedBox(height: 16),
+              const Text('Color Wheel', style: TextStyle(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              ColorWheel(color: t.color, onChanged: (c)=>t.set(()=>t.color=c)),
+              ] else if (tab == 1) ...[
+                _GradientTab(tools: t),
+              ] else ...[
+                _PatternTab(tools: t),
+              ],
             ]),
           );
         },
       );
+}
+
+
+double mathMax(double a, double b) => a > b ? a : b;
+
+class ReorderableWrapOrGrid extends StatelessWidget {
+  final List<int> colors; final void Function(int) onTap; final void Function(int) onLong; final void Function(int,int) onReorder; final Color selected;
+  const ReorderableWrapOrGrid({super.key, required this.colors, required this.onTap, required this.onLong, required this.onReorder, required this.selected});
+  @override
+  Widget build(BuildContext context) {
+    return GridView.builder(
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 6, mainAxisSpacing: 8, crossAxisSpacing: 8),
+      itemCount: colors.length,
+      itemBuilder: (_, i) => LongPressDraggable<int>(
+        data: i,
+        feedback: Material(color: Colors.transparent, child: _box(Color(colors[i]), selected==Color(colors[i]))),
+        childWhenDragging: Opacity(opacity: .3, child: _box(Color(colors[i]), selected==Color(colors[i]))),
+        child: DragTarget<int>(
+          onAcceptWithDetails: (d) => onReorder(d.data, i),
+          builder: (_, __, ___) => GestureDetector(onTap: ()=>onTap(i), onLongPress: ()=>onLong(i), child: _box(Color(colors[i]), selected==Color(colors[i]))),
+        ),
+      ),
+    );
+  }
+  Widget _box(Color c, bool sel) => Container(width:44,height:44, decoration: BoxDecoration(color:c,borderRadius:BorderRadius.circular(10), border: Border.all(color: sel?Colors.white:P.slate, width: sel?2:1)));
+}
+
+class _GradientTab extends StatelessWidget {
+  final ToolState tools; const _GradientTab({required this.tools});
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(listenable: tools, builder: (_,__) {
+    final f = tools.fill; final g = tools.grad;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SwitchListTile(dense:true, title: const Text('Usar gradiente no balde'), value: f.gradient, onChanged: (v)=>tools.set(()=>f.gradient=v)),
+      Wrap(spacing:8, children: [
+        ChoiceChip(label: const Text('Linear'), selected: !g.radial, selectedColor: P.violet, onSelected: (_)=>tools.set(()=>g.radial=false)),
+        ChoiceChip(label: const Text('Radial'), selected: g.radial, selectedColor: P.violet, onSelected: (_)=>tools.set(()=>g.radial=true)),
+      ]),
+      const SizedBox(height:8),
+      SizedBox(height:44, child: Row(children: [for (var i=0;i<g.stops.length;i++) Expanded(child: GestureDetector(onTap: () async {
+        var cur = g.stops[i].color;
+        await showDialog(context: context, builder: (_)=>AlertDialog(content: SingleChildScrollView(child: ColorPicker(pickerColor: cur, onColorChanged: (c)=>cur=c, enableAlpha:true, hexInputBar:true)), actions:[TextButton(onPressed: ()=>Navigator.pop(context), child: const Text('OK'))]));
+        tools.set(()=>g.stops[i].color=cur);
+      }, child: Container(margin: const EdgeInsets.symmetric(horizontal:2), decoration: BoxDecoration(color:g.stops[i].color,borderRadius: BorderRadius.circular(8), border: Border.all(color:P.slate)))))])),
+      Row(children: [
+        TextButton.icon(onPressed: ()=>tools.set(()=>g.stops.add(GradStop(1, tools.color))), icon: const Icon(Icons.add), label: const Text('Ponto')),
+        TextButton.icon(onPressed: g.stops.length>2?()=>tools.set(()=>g.stops.removeLast()):null, icon: const Icon(Icons.remove), label: const Text('Remover')),
+      ]),
+      Row(children:[const SizedBox(width:100,child:Text('Ângulo')), Expanded(child: Slider(value:g.angle, min:0, max:6.283, onChanged:(v)=>tools.set(()=>g.angle=v)))]),
+      Container(height:56, decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: LinearGradient(colors: [for(final s in g.stops) s.color], transform: GradientRotation(g.angle))),),
+      const SizedBox(height:8),
+      const Text('O gradiente é aplicado pelo balde quando "Gradiente" está ativo.', style: TextStyle(color:P.slate,fontSize:12)),
+    ]);
+  });
+}
+
+class _PatternTab extends StatelessWidget {
+  final ToolState tools; const _PatternTab({required this.tools});
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(listenable: tools, builder: (_,__){
+    final pats = ['none','dots','lines','grid','checker','diag','cross','diamonds'];
+    final names = {'none':'Sólido','dots':'Pontos','lines':'Linhas','grid':'Grade','checker':'Xadrez','diag':'Diagonal','cross':'Cruz','diamonds':'Losangos'};
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children:[
+      SwitchListTile(dense:true, title: const Text('Usar padrão no balde'), value: tools.fill.pattern!='none', onChanged:(v)=>tools.set(()=>tools.fill.pattern=v?'dots':'none')),
+      Wrap(spacing:8, runSpacing:8, children:[for(final p in pats.where((x)=>x!='none')) ChoiceChip(label: Text(names[p]!), selected: tools.fill.pattern==p, selectedColor:P.violet, onSelected: (_)=>tools.set((){tools.fill.pattern=p;}))]),
+      const SizedBox(height:8),
+      Row(children:[const SizedBox(width:100,child:Text('Escala')), Expanded(child: Slider(value: tools.fill.patternScale, min:6, max:64, onChanged:(v)=>tools.set(()=>tools.fill.patternScale=v)))]),
+      Container(height:56, decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: P.graphite), child: Center(child: Text(tools.fill.pattern=='none'?'Selecione um padrão':'Padrão: ${names[tools.fill.pattern]??tools.fill.pattern}', style: const TextStyle(color:P.slate)))),
+    ]);
+  });
 }

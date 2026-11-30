@@ -6,7 +6,7 @@ class BrushDef {
   Style style;
   bool erase, custom;
   double size, opacity, flow, smooth, hardness, spacing, texture, rotation,
-      pressSize, pressFlow, strength, glow, halo;
+      pressSize, pressFlow, strength, glow, halo, density;
 
   BrushDef({
     required this.id,
@@ -28,6 +28,7 @@ class BrushDef {
     this.strength = 1,
     this.glow = .8,
     this.halo = .8,
+    this.density = 1,
   });
 
   Map<String, dynamic> toJson() => {
@@ -36,7 +37,7 @@ class BrushDef {
         'flow': flow, 'smooth': smooth, 'hardness': hardness,
         'spacing': spacing, 'texture': texture, 'rotation': rotation,
         'pressSize': pressSize, 'pressFlow': pressFlow, 'strength': strength,
-        'glow': glow, 'halo': halo,
+        'glow': glow, 'halo': halo, 'density': density,
       };
 
   factory BrushDef.fromJson(Map<String, dynamic> j) {
@@ -54,7 +55,7 @@ class BrushDef {
       spacing: d('spacing', .1), texture: d('texture', 0),
       rotation: d('rotation', 0), pressSize: d('pressSize', .5),
       pressFlow: d('pressFlow', 0), strength: d('strength', 1),
-      glow: d('glow', .8), halo: d('halo', .8),
+      glow: d('glow', .8), halo: d('halo', .8), density: d('density', 1),
     );
   }
 
@@ -66,12 +67,12 @@ BrushDef _b(String id, String name, String cat, Style st,
         double flow = 1, double smooth = .3, double hardness = 1,
         double spacing = .1, double texture = 0, double pressSize = .5,
         double pressFlow = 0, double strength = 1, double rotation = 0,
-        double glow = .8, double halo = .8}) =>
+        double glow = .8, double halo = .8, double density = 1}) =>
     BrushDef(id: id, name: name, cat: cat, style: st, erase: erase, size: size,
         opacity: opacity, flow: flow, smooth: smooth, hardness: hardness,
         spacing: spacing, texture: texture, pressSize: pressSize,
         pressFlow: pressFlow, strength: strength, rotation: rotation,
-        glow: glow, halo: halo);
+        glow: glow, halo: halo, density: density);
 
 /// 16 pincéis + 4 borrachas.
 final builtinBrushes = <BrushDef>[

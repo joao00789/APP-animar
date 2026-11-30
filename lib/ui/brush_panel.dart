@@ -92,16 +92,14 @@ class _PanelState extends State<_Panel> {
                   if (b.style != Style.neon && b.style != Style.smudge || b.style == Style.smudge)
                     _s('Fluxo', b.flow, .02, 1, (v) => b.flow = v),
                   _s('Suavização', b.smooth, 0, .95, (v) => b.smooth = v),
-                  if (b.style == Style.soft)
-                    _s('Dureza', b.hardness, 0, 1, (v) => b.hardness = v),
-                  if (b.style != Style.neon && b.style != Style.smudge)
-                    _s('Espaçamento', b.spacing, .03, 1, (v) => b.spacing = v),
-                  if (b.style != Style.neon && b.style != Style.smudge && b.style != Style.pixel)
-                    _s('Textura', b.texture, 0, 1, (v) => b.texture = v),
-                  if (b.style == Style.bristle)
-                    _s('Rotação', b.rotation, 0, math.pi, (v) => b.rotation = v),
+                  _s('Dureza', b.hardness, 0, 1, (v) => b.hardness = v),
+                  _s('Espaçamento', b.spacing, .03, 1, (v) => b.spacing = v),
+                  _s('Textura', b.texture, 0, 1, (v) => b.texture = v),
+                  _s('Densidade', b.density, .2, 2, (v) => b.density = v),
+                  _s('Rotação', b.rotation, 0, math.pi, (v) => b.rotation = v),
+                  _s('Pressão (tamanho)', b.pressSize, 0, 1, (v) => b.pressSize = v),
+                  _s('Pressão (fluxo)', b.pressFlow, 0, 1, (v) => b.pressFlow = v),
                   if (b.erase) _s('Intensidade', b.strength, .05, 1, (v) => b.strength = v),
-                  _s('Pressão', b.pressSize, 0, 1, (v) => b.pressSize = v),
                   if (b.style == Style.neon) ...[
                     _s('Brilho', b.glow, 0, 1, (v) => b.glow = v),
                     _s('Halo', b.halo, .1, 1.5, (v) => b.halo = v),
