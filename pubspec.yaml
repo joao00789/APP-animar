@@ -1,0 +1,12 @@
+name: studio_anim
+description: Estúdio de animação e desenho para celular.
+publish_to: none
+version: 0.1.0+1
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_colorpicker: ^1.1.0
+flutter:
+  uses-material-design: true
