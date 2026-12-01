@@ -12,7 +12,7 @@ import 'color_wheel.dart';
 import 'theme.dart';
 
 void showPalettePanel(BuildContext c, ToolState t, PaletteState p) =>
-    showModalBottomSheet(
+    showAppBottomSheet(
         context: c, isScrollControlled: true, builder: (_) => _Pal(t, p));
 
 class _Pal extends StatefulWidget {
@@ -62,7 +62,7 @@ class _PalState extends State<_Pal> {
             ));
   }
 
-  void _menu(int i) => showModalBottomSheet(
+  void _menu(int i) => showAppBottomSheet(
       context: context,
       builder: (_) => Column(mainAxisSize: MainAxisSize.min, children: [
             ListTile(

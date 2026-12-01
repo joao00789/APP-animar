@@ -357,7 +357,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
     ];
   }
 
-  void _color() => showModalBottomSheet(
+  void _color() => showAppBottomSheet(
       context: context,
       isScrollControlled: true,
       builder: (_) => SingleChildScrollView(

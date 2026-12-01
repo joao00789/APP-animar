@@ -89,7 +89,7 @@ class _HomeState extends State<HomeScreen> {
     _open(d);
   }
 
-  void _menu(ProjectInfo p) => showModalBottomSheet(
+  void _menu(ProjectInfo p) => showAppBottomSheet(
       context: context,
       builder: (_) => Column(mainAxisSize: MainAxisSize.min, children: [
             ListTile(leading: const Icon(Icons.edit_outlined), title: const Text('Renomear'), onTap: () async {

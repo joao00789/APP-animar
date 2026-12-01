@@ -3,7 +3,7 @@ import '../core/engine/document.dart';
 import 'theme.dart';
 
 void showLayersPanel(BuildContext context, Document doc) {
-  showModalBottomSheet(
+  showAppBottomSheet(
     context: context,
     isScrollControlled: true,
     builder: (_) => ListenableBuilder(

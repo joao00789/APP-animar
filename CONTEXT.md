@@ -70,3 +70,4 @@ projetos (.sanim), export GIF/MP4/PNG. NADA de botão decorativo: tudo funcional
 - Corrigida recursão no autosave do editor; falhas de persistência agora são mostradas ao usuário e a fila de gravação não mascara erros.
 - Extração de cores de imagem libera recursos e informa sucesso/falha.
 - Próximos itens de maior impacto: grupos de camadas, render incremental/tiles e seleção múltipla de quadros. O app ainda precisa passar analyze/test/build no CI.
+- Correção mobile: seletor de temas em cards com prévia de cores, altura limitada e rolagem; todos os bottom sheets agora respeitam a área segura do Android para não ficarem atrás da navegação do sistema.

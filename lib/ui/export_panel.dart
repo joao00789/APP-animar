@@ -4,7 +4,7 @@ import '../core/engine/document.dart';
 import '../core/export/exporter.dart';
 import 'theme.dart';
 
-void showExportPanel(BuildContext context, Document d) => showModalBottomSheet(
+void showExportPanel(BuildContext context, Document d) => showAppBottomSheet(
     context: context, isScrollControlled: true, builder: (_) => _Export(d));
 
 class _Export extends StatefulWidget {

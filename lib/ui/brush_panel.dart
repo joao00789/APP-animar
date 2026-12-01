@@ -10,7 +10,7 @@ const _neonColors = [
   0xFF00E5FF, 0xFFFF2D95, 0xFF9BFF3D, 0xFFFF8A1F, 0xFF8A4DFF, 0xFFFF2D2D
 ];
 
-void showBrushPanel(BuildContext context, ToolState t) => showModalBottomSheet(
+void showBrushPanel(BuildContext context, ToolState t) => showAppBottomSheet(
     context: context, isScrollControlled: true, builder: (_) => _Panel(t));
 
 class _Panel extends StatefulWidget {

@@ -1,6 +1,21 @@
 import 'package:flutter/material.dart';
 import 'app_theme.dart';
 
+Future<T?> showAppBottomSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool isScrollControlled = false,
+}) =>
+    showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: isScrollControlled,
+      useSafeArea: true,
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: builder(sheetContext),
+      ),
+    );
+
 /// Paleta dinâmica (tema). Sem neon na interface.
 class P {
   static AppThemeState? _s;

@@ -7,7 +7,7 @@ import 'theme.dart';
 
 void showGuidesPanel(BuildContext context, ToolState t, Document doc, bool focus, void Function(bool) onFocus) {
   var f = focus;
-  showModalBottomSheet(
+  showAppBottomSheet(
     context: context,
     isScrollControlled: true,
     builder: (_) => StatefulBuilder(

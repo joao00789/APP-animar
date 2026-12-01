@@ -3,7 +3,8 @@ import '../core/engine/document.dart';
 import 'theme.dart';
 
 void showCanvasSettings(BuildContext context, Document doc) {
-  showModalBottomSheet(context: context, builder: (_) => _Sheet(doc: doc));
+  showAppBottomSheet(
+      context: context, builder: (_) => _Sheet(doc: doc));
 }
 
 class _Sheet extends StatefulWidget {

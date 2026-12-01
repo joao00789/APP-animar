@@ -86,19 +86,19 @@ class Timeline extends StatelessWidget {
       );
 
   void _framePicker(BuildContext ctx) {
-    showModalBottomSheet(context: ctx, builder: (_)=>SafeArea(child: SizedBox(height:320, child: Column(children:[
+    showAppBottomSheet(context: ctx, builder: (_)=>SizedBox(height:320, child: Column(children:[
       const SizedBox(height:12), const Text('Ir para quadro', style: TextStyle(fontWeight:FontWeight.w600)),
       Expanded(child: GridView.builder(padding: const EdgeInsets.all(12), gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 6, mainAxisSpacing:8, crossAxisSpacing:8), itemCount: doc.frames.length, itemBuilder: (_,i)=>InkWell(onTap:(){ doc.setFrame(i); Navigator.pop(ctx); }, child: Container(alignment: Alignment.center, decoration: BoxDecoration(color: i==doc.cur?P.violet:P.graphite, borderRadius: BorderRadius.circular(10)), child: Text('${i+1}'))))),
-    ]))));
+    ])));
   }
 
-  void _frameMenu(BuildContext ctx, int i) => showModalBottomSheet(context: ctx, builder: (_)=>Column(mainAxisSize: MainAxisSize.min, children:[
+  void _frameMenu(BuildContext ctx, int i) => showAppBottomSheet(context: ctx, builder: (_)=>Column(mainAxisSize: MainAxisSize.min, children:[
     ListTile(leading: const Icon(Icons.copy), title: const Text('Duplicar aqui'), onTap:(){ Navigator.pop(ctx); doc.setFrame(i); doc.addFrame(dup:true); }),
     ListTile(leading: const Icon(Icons.timelapse), title: const Text('Duração do quadro'), onTap:(){ Navigator.pop(ctx); doc.setFrame(i); _timing(ctx); }),
     ListTile(leading: const Icon(Icons.delete_outline), title: const Text('Excluir quadro'), onTap:(){ Navigator.pop(ctx); doc.deleteFrame(i); }),
   ]));
 
-  void _onion(BuildContext ctx) => showModalBottomSheet(
+  void _onion(BuildContext ctx) => showAppBottomSheet(
       context: ctx,
       builder: (_) => ListenableBuilder(
           listenable: doc,
@@ -119,7 +119,7 @@ class Timeline extends StatelessWidget {
             );
           }));
 
-  void _timing(BuildContext ctx) => showModalBottomSheet(
+  void _timing(BuildContext ctx) => showAppBottomSheet(
       context: ctx,
       builder: (_) => ListenableBuilder(
           listenable: doc,
