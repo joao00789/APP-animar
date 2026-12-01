@@ -5,7 +5,6 @@ import '../core/brush/brush_def.dart';
 import '../core/brush/tool_state.dart';
 import '../core/engine/document.dart';
 import '../core/palette/palette_state.dart';
-import '../core/project/project_store.dart';
 import 'brush_panel.dart';
 import 'export_panel.dart';
 import 'guides_panel.dart';

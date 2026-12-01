@@ -21,7 +21,7 @@ void main() {
   });
   test('copy não compartilha estado', () {
     final a = builtinBrushes.first;
-    final c = a.copy()..size = 99;
+    a.copy()..size = 99;
     expect(a.size, isNot(99));
   });
 }
