@@ -6,6 +6,398 @@ import 'editor.dart';
 import 'theme_panel.dart';
 import 'theme.dart';
 
+class _ProjectResolution {
+  final String quality;
+  final int width;
+  final int height;
+
+  const _ProjectResolution(this.quality, this.width, this.height);
+
+  String get label => '$quality · $width × $height';
+}
+
+class _AspectPreset {
+  final String label;
+  final double ratio;
+  final List<_ProjectResolution> resolutions;
+  final int defaultIndex;
+
+  const _AspectPreset(
+    this.label,
+    this.ratio,
+    this.resolutions, {
+    this.defaultIndex = 0,
+  });
+}
+
+class _ProjectSetup {
+  final String name;
+  final int width;
+  final int height;
+  final int fps;
+
+  const _ProjectSetup(this.name, this.width, this.height, this.fps);
+}
+
+const _aspectPresets = [
+  _AspectPreset('16:9', 16 / 9, [
+    _ProjectResolution('1080p', 1920, 1080),
+    _ProjectResolution('720p', 1280, 720),
+    _ProjectResolution('480p', 854, 480),
+  ], defaultIndex: 1),
+  _AspectPreset('1:1', 1, [
+    _ProjectResolution('2K', 2048, 2048),
+    _ProjectResolution('1080p', 1080, 1080),
+    _ProjectResolution('720p', 720, 720),
+  ], defaultIndex: 1),
+  _AspectPreset('9:16', 9 / 16, [
+    _ProjectResolution('1080p', 1080, 1920),
+    _ProjectResolution('720p', 720, 1280),
+    _ProjectResolution('480p', 480, 854),
+  ], defaultIndex: 1),
+  _AspectPreset('4:3', 4 / 3, [
+    _ProjectResolution('1600', 1600, 1200),
+    _ProjectResolution('1080p', 1440, 1080),
+    _ProjectResolution('720p', 960, 720),
+  ], defaultIndex: 1),
+  _AspectPreset('4:5', 4 / 5, [
+    _ProjectResolution('Story', 1080, 1350),
+    _ProjectResolution('720p', 720, 900),
+  ]),
+  _AspectPreset('5:8', 5 / 8, [
+    _ProjectResolution('Tablet', 1600, 2560),
+    _ProjectResolution('720p', 800, 1280),
+  ]),
+  _AspectPreset('A4', 2480 / 3508, [
+    _ProjectResolution('A4', 2480, 3508),
+    _ProjectResolution('A4 compacto', 1240, 1754),
+  ]),
+];
+
+class _NewProjectDialog extends StatefulWidget {
+  const _NewProjectDialog();
+
+  @override
+  State<_NewProjectDialog> createState() => _NewProjectDialogState();
+}
+
+class _NewProjectDialogState extends State<_NewProjectDialog> {
+  final _nameController = TextEditingController(text: 'Novo projeto');
+  final _widthController = TextEditingController(text: '1280');
+  final _heightController = TextEditingController(text: '720');
+  final _fpsController = TextEditingController(text: '8');
+  _AspectPreset _aspect = _aspectPresets.first;
+  late _ProjectResolution _resolution =
+      _aspect.resolutions[_aspect.defaultIndex];
+  bool _customDimensions = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _widthController.dispose();
+    _heightController.dispose();
+    _fpsController.dispose();
+    super.dispose();
+  }
+
+  double get _previewRatio {
+    if (_customDimensions) {
+      final width = int.tryParse(_widthController.text);
+      final height = int.tryParse(_heightController.text);
+      if (width != null && height != null && width > 0 && height > 0) {
+        return width / height;
+      }
+    }
+    return _aspect.ratio;
+  }
+
+  int get _width =>
+      _customDimensions ? int.tryParse(_widthController.text) ?? 0 : _resolution.width;
+  int get _height =>
+      _customDimensions ? int.tryParse(_heightController.text) ?? 0 : _resolution.height;
+
+  void _selectAspect(_AspectPreset preset) {
+    setState(() {
+      _aspect = preset;
+      _customDimensions = false;
+      _resolution = preset.resolutions[preset.defaultIndex];
+      _widthController.text = '${_resolution.width}';
+      _heightController.text = '${_resolution.height}';
+      _error = null;
+    });
+  }
+
+  void _create() {
+    final width = _width;
+    final height = _height;
+    final fps = int.tryParse(_fpsController.text);
+    if (width < 64 || width > 4096 || height < 64 || height > 4096) {
+      setState(() => _error = 'Use dimensões entre 64 e 4096 px.');
+      return;
+    }
+    if (fps == null || fps < 1 || fps > 30) {
+      setState(() => _error = 'A taxa de quadros deve ficar entre 1 e 30 FPS.');
+      return;
+    }
+    Navigator.pop(
+      context,
+      _ProjectSetup(
+        _nameController.text.trim().isEmpty
+            ? 'Sem título'
+            : _nameController.text.trim(),
+        width,
+        height,
+        fps,
+      ),
+    );
+  }
+
+  Widget _preview() => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Proporção do quadro',
+              style: TextStyle(color: P.slate, fontSize: 12)),
+          const SizedBox(height: 8),
+          Container(
+            height: 146,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: P.bg,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: P.slate.withOpacity(.2)),
+            ),
+            child: Center(
+              child: AspectRatio(
+                aspectRatio: _previewRatio.clamp(.25, 4).toDouble(),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  decoration: BoxDecoration(
+                    color: P.graphite,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: P.slate.withOpacity(.4)),
+                  ),
+                  child: Center(
+                    child: Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: P.text.withOpacity(.12),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(Icons.play_arrow, color: P.text, size: 30),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 7),
+          Text(
+            '${_customDimensions ? 'Personalizado' : _aspect.label} · $_width × $_height px',
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 40,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final preset in _aspectPresets)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 7),
+                    child: ChoiceChip(
+                      label: Text(preset.label),
+                      selected: !_customDimensions && _aspect == preset,
+                      selectedColor: P.violet.withOpacity(.25),
+                      onSelected: (_) => _selectAspect(preset),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      );
+
+  Widget _settings() => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _nameController,
+            decoration: const InputDecoration(
+              labelText: 'Nome do projeto',
+              prefixIcon: Icon(Icons.drive_file_rename_outline),
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (!_customDimensions)
+            InputDecorator(
+              decoration: const InputDecoration(
+                labelText: 'Resolução',
+                prefixIcon: Icon(Icons.high_quality),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<_ProjectResolution>(
+                  value: _resolution,
+                  isExpanded: true,
+                  items: [
+                    for (final resolution in _aspect.resolutions)
+                      DropdownMenuItem(
+                        value: resolution,
+                        child: Text(resolution.label,
+                            overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: (resolution) {
+                    if (resolution == null) return;
+                    setState(() {
+                      _resolution = resolution;
+                      _widthController.text = '${resolution.width}';
+                      _heightController.text = '${resolution.height}';
+                    });
+                  },
+                ),
+              ),
+            )
+          else
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _widthController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Largura'),
+                    onChanged: (_) => setState(() => _error = null),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: _heightController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Altura'),
+                    onChanged: (_) => setState(() => _error = null),
+                  ),
+                ),
+              ],
+            ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () => setState(() {
+                _customDimensions = !_customDimensions;
+                _error = null;
+              }),
+              icon: Icon(
+                  _customDimensions ? Icons.tune : Icons.aspect_ratio),
+              label: Text(_customDimensions
+                  ? 'Usar resoluções prontas'
+                  : 'Dimensões personalizadas'),
+            ),
+          ),
+          TextField(
+            controller: _fpsController,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Quadros por segundo (FPS)',
+              prefixIcon: Icon(Icons.speed),
+            ),
+            onChanged: (_) => setState(() => _error = null),
+          ),
+        ],
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final isLandscape =
+        MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
+    return Dialog(
+      backgroundColor: P.graphite,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 740,
+          maxHeight: MediaQuery.sizeOf(context).height * .92,
+        ),
+        child: SizedBox(
+          width: 740,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text('Criar projeto',
+                          style: TextStyle(
+                              fontSize: 19, fontWeight: FontWeight.w700)),
+                    ),
+                    IconButton(
+                      tooltip: 'Fechar',
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: isLandscape
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 5,
+                              child: SingleChildScrollView(
+                                child: _preview(),
+                              ),
+                            ),
+                            const SizedBox(width: 18),
+                            Expanded(
+                              flex: 6,
+                              child: SingleChildScrollView(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: _settings(),
+                              ),
+                            ),
+                          ],
+                        )
+                      : SingleChildScrollView(
+                          child: Column(
+                            children: [
+                              _preview(),
+                              const SizedBox(height: 14),
+                              _settings(),
+                            ],
+                          ),
+                        ),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      _error!,
+                      style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _create,
+                    child: const Text('Criar projeto'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
   @override
@@ -43,47 +435,13 @@ class _HomeState extends State<HomeScreen> {
   }
 
   Future<void> _new() async {
-    final nc = TextEditingController(text: 'Novo projeto'),
-        wc = TextEditingController(text: '1080'),
-        hc = TextEditingController(text: '1080'),
-        fc = TextEditingController(text: '8');
-    const presets = [
-      ('Quadrado', 1080, 1080), ('Retrato', 1080, 1920), ('Paisagem', 1920, 1080),
-      ('Story', 1080, 1350), ('4K Quadrado', 2048, 2048), ('A4 Retrato', 2480, 3508),
-      ('Tela HD', 1280, 720), ('Tablet', 1600, 2560),
-    ];
-    final ok = await showDialog<bool>(
-        context: context,
-        builder: (_) => AlertDialog(
-              title: Text('Novo projeto'),
-              content: SingleChildScrollView(
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  TextField(controller: nc, decoration: const InputDecoration(labelText: 'Nome')),
-                  const SizedBox(height: 8),
-                  Align(alignment: Alignment.centerLeft, child: Text('Presets de dimensão', style: TextStyle(color:P.slate))),
-                  const SizedBox(height:6),
-                  Wrap(spacing: 6, runSpacing:6, children: [
-                    for (final p in presets) ActionChip(label: Text('${p.$1} ${p.$2}×${p.$3}'), onPressed: () { wc.text = '${p.$2}'; hc.text = '${p.$3}'; }),
-                  ]),
-                  const SizedBox(height:8),
-                  Row(children: [
-                    Expanded(child: TextField(controller: wc, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Largura'))),
-                    const SizedBox(width: 8),
-                    Expanded(child: TextField(controller: hc, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Altura'))),
-                    const SizedBox(width: 8),
-                    Expanded(child: TextField(controller: fc, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'FPS'))),
-                  ]),
-                ]),
-              ),
-              actions: [
-                TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-                FilledButton(style: FilledButton.styleFrom(backgroundColor: P.violet), onPressed: () => Navigator.pop(context, true), child: const Text('Criar')),
-              ],
-            ));
-    if (ok != true || !mounted) return;
-    final d = Document((int.tryParse(wc.text) ?? 1080).clamp(64, 4096), (int.tryParse(hc.text) ?? 1080).clamp(64, 4096),
-        name: nc.text.trim().isEmpty ? 'Sem título' : nc.text.trim())
-      ..fps = (int.tryParse(fc.text) ?? 8).clamp(1, 30)
+    final setup = await showDialog<_ProjectSetup>(
+      context: context,
+      builder: (_) => const _NewProjectDialog(),
+    );
+    if (setup == null || !mounted) return;
+    final d = Document(setup.width, setup.height, name: setup.name)
+      ..fps = setup.fps
       ..folder = folder;
     await ProjectStore.save(d);
     _open(d);

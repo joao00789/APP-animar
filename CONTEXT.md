@@ -74,3 +74,4 @@ projetos (.sanim), export GIF/MP4/PNG. NADA de botão decorativo: tudo funcional
 - A régua do canvas fica nas faixas superior e esquerda, fora da área de arte; o canvas é recuado e recortado para que a régua não cubra o desenho nem receba traços.
 - Interface prioriza paisagem; ajustes do balde ficam recolhidos ao selecioná-lo e podem ser abertos/fechados pelo botão de ajustes.
 - Sliders padronizados com trilho e alça maiores, realce de interação e valor visível durante o ajuste.
+- Criação de projetos oferece proporções pré-definidas com prévia visual de quadro/player, seletor de resolução por proporção e dimensões personalizadas.
