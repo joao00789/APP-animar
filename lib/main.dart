@@ -8,7 +8,7 @@ import 'ui/theme.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations(
-      const [DeviceOrientation.portraitUp]);
+      const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
   final theme = AppThemeState();
   await theme.load();
   P.bind(theme);

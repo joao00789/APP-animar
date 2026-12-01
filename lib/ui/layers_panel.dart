@@ -72,6 +72,7 @@ void showLayersPanel(BuildContext context, Document doc) {
                             Expanded(
                                 child: Slider(
                                     value: l.opacity,
+                                    label: '${(l.opacity * 100).round()}%',
                                     onChanged: (v) {
                                       l.opacity = v;
                                       doc.changed();

@@ -80,7 +80,29 @@ class AppThemeState extends ChangeNotifier {
         ),
         iconTheme: IconThemeData(color: current.textC),
         bottomSheetTheme: BottomSheetThemeData(backgroundColor: current.surfaceC, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24)))),
-        sliderTheme: SliderThemeData(activeTrackColor: current.accentC, inactiveTrackColor: p.slate, thumbColor: current.accentC, trackHeight: 3),
+        sliderTheme: SliderThemeData(
+          activeTrackColor: current.accentC,
+          inactiveTrackColor: p.slate.withOpacity(.42),
+          thumbColor: current.accentC,
+          overlayColor: current.accentC.withOpacity(.18),
+          valueIndicatorColor: current.accentC,
+          valueIndicatorTextStyle: TextStyle(
+            color: ThemeData.estimateBrightnessForColor(current.accentC) ==
+                    Brightness.dark
+                ? current.textC
+                : current.bgC,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+          trackHeight: 4,
+          thumbShape: const RoundSliderThumbShape(
+            enabledThumbRadius: 9,
+            elevation: 2,
+            pressedElevation: 4,
+          ),
+          overlayShape: const RoundSliderOverlayShape(overlayRadius: 19),
+          showValueIndicator: ShowValueIndicator.always,
+        ),
         appBarTheme: AppBarTheme(backgroundColor: current.bgC, foregroundColor: current.textC),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,

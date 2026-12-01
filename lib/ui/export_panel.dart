@@ -47,12 +47,12 @@ class _ExportState extends State<_Export> {
         ]),
         Row(children: [
           SizedBox(width: 120, child: Text('Resolução $w×$h', style: const TextStyle(fontSize: 13))),
-          Expanded(child: Slider(value: o.scale, min: .25, max: 1, divisions: 15, onChanged: busy ? null : (v) => setState(() => o.scale = v))),
+          Expanded(child: Slider(value: o.scale, min: .25, max: 1, divisions: 15, label: '${(o.scale * 100).round()}%', onChanged: busy ? null : (v) => setState(() => o.scale = v))),
         ]),
         if (o.fmt == Fmt.mp4)
           Row(children: [
             const SizedBox(width: 120, child: Text('Qualidade', style: TextStyle(fontSize: 13))),
-            Expanded(child: Slider(value: o.quality, min: .2, max: 1, onChanged: busy ? null : (v) => setState(() => o.quality = v))),
+            Expanded(child: Slider(value: o.quality, min: .2, max: 1, label: '${(o.quality * 100).round()}%', onChanged: busy ? null : (v) => setState(() => o.quality = v))),
           ]),
         if (o.fmt != Fmt.mp4)
           SwitchListTile(dense: true, title: const Text('Fundo transparente'), value: o.transparent, onChanged: busy ? null : (v) => setState(() => o.transparent = v)),

@@ -177,6 +177,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
                 value: v.clamp(min, max),
                 min: min,
                 max: max,
+                label: v.toStringAsFixed(2),
                 onChanged: (x) => tools.set(() => f(x)))),
       ]);
 

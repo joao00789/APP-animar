@@ -504,6 +504,7 @@ class _GradientTabState extends State<_GradientTab> {
               min: 0,
               max: 1,
               divisions: 100,
+              label: '${(current.pos * 100).round()}%',
               onChanged: (value) {
                 tools.set(() {
                   current.pos = value;
@@ -529,6 +530,7 @@ class _GradientTabState extends State<_GradientTab> {
                 min: 0,
                 max: math.pi * 2,
                 divisions: 360,
+                label: '${degrees.round()}°',
                 onChanged: (value) =>
                     tools.set(() => gradient.angle = value),
               ),
@@ -560,7 +562,7 @@ class _PatternTab extends StatelessWidget {
       SwitchListTile(dense:true, title: Text('Usar padrão no balde'), value: tools.fill.pattern!='none', onChanged:(v)=>tools.set(()=>tools.fill.pattern=v?'dots':'none')),
       Wrap(spacing:8, runSpacing:8, children:[for(final p in pats.where((x)=>x!='none')) ChoiceChip(label: Text(names[p]!), selected: tools.fill.pattern==p, selectedColor:P.violet, onSelected: (_)=>tools.set((){tools.fill.pattern=p;}))]),
       const SizedBox(height:8),
-      Row(children:[const SizedBox(width:100,child:Text('Escala')), Expanded(child: Slider(value: tools.fill.patternScale, min:6, max:64, onChanged:(v)=>tools.set(()=>tools.fill.patternScale=v)))]),
+      Row(children:[const SizedBox(width:100,child:Text('Escala')), Expanded(child: Slider(value: tools.fill.patternScale, min:6, max:64, label: '${tools.fill.patternScale.round()} px', onChanged:(v)=>tools.set(()=>tools.fill.patternScale=v)))]),
       Container(height:56, decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: P.graphite), child: Center(child: Text(tools.fill.pattern=='none'?'Selecione um padrão':'Padrão: ${names[tools.fill.pattern]??tools.fill.pattern}', style: TextStyle(color:P.slate)))),
     ]);
   });

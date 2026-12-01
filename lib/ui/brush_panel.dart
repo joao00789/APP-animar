@@ -31,6 +31,7 @@ class _PanelState extends State<_Panel> {
                 value: v.clamp(min, max),
                 min: min,
                 max: max,
+                label: v.toStringAsFixed(2),
                 onChanged: (x) => widget.t.set(() => f(x)))),
       ]);
 

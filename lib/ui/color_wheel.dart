@@ -43,7 +43,7 @@ class _SliderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(children: [
     SizedBox(width: 88, child: Text(label, style: const TextStyle(fontSize: 13))),
-    Expanded(child: Slider(value: v.clamp(min,max), min: min, max: max, onChanged: on)),
+    Expanded(child: Slider(value: v.clamp(min,max), min: min, max: max, label: v.toStringAsFixed(2), onChanged: on)),
   ]);
 }
 

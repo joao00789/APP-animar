@@ -26,7 +26,7 @@ class _SheetState extends State<_Sheet> {
       const SizedBox(height:8),
       const Text('Cor do papel'),
       Wrap(spacing:8, children:[for(final c in tints) GestureDetector(onTap:(){ setState(()=>d.paperTint=c); d.changed(); }, child: Container(width:34,height:34, decoration: BoxDecoration(color: Color(c), shape: BoxShape.circle, border: Border.all(color:d.paperTint==c?P.accent:P.slate, width:2))))]),
-      Row(children:[const SizedBox(width:100,child:Text('Intensidade')), Expanded(child: Slider(value:d.paperIntensity, min:0, max:.5, onChanged:(v){ setState(()=>d.paperIntensity=v); d.changed(); }))]),
+      Row(children:[const SizedBox(width:100,child:Text('Intensidade')), Expanded(child: Slider(value:d.paperIntensity, min:0, max:.5, label: '${(d.paperIntensity * 100).round()}%', onChanged:(v){ setState(()=>d.paperIntensity=v); d.changed(); }))]),
     ]));
   }
 }
