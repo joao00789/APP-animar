@@ -5,6 +5,7 @@ import '../core/brush/brush_def.dart';
 import '../core/brush/tool_state.dart';
 import '../core/engine/document.dart';
 import '../core/palette/palette_state.dart';
+import '../core/project/project_store.dart';
 import 'brush_panel.dart';
 import 'export_panel.dart';
 import 'guides_panel.dart';
@@ -47,7 +48,17 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
 
   Future<void> _save() async {
     doc.projectPalettes = pal.projectPalettesJson();
-    await _save();
+    try {
+      await ProjectStore.save(doc);
+    } catch (error, stackTrace) {
+      debugPrint('Falha ao salvar o projeto: $error\n$stackTrace');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('Não foi possível salvar. Verifique o espaço livre.')),
+        );
+      }
+    }
   }
 
   @override
@@ -69,11 +80,16 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
           visualDensity: VisualDensity.compact,
           tooltip: tip,
           onPressed: f,
-          icon: Icon(i),
+          icon: Icon(i, size: 20),
           style: IconButton.styleFrom(
-              backgroundColor: on ? P.violet : Colors.transparent,
-              foregroundColor: P.text,
-              disabledForegroundColor: P.slate));
+              backgroundColor:
+                  on ? P.violet.withOpacity(.2) : Colors.transparent,
+              foregroundColor: on ? P.violet : P.text,
+              disabledForegroundColor: P.slate,
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(40, 40),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12))));
 
   void _toggleEraser() {
     tools.mode = Mode.draw;
@@ -98,17 +114,42 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
         ),
       );
 
-  Widget _bar() => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+  Widget _bar() => Container(
+        margin: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        decoration: BoxDecoration(
+          color: P.graphite,
+          borderRadius: BorderRadius.circular(16),
+        ),
         child: Row(children: [
-          Builder(builder:(ctx)=>_btn(Icons.menu, () => Scaffold.of(ctx).openDrawer(), tip:'Menu')),
-          _btn(Icons.arrow_back, () async { await _save(); if (mounted) Navigator.pop(context); }),
-          Expanded(child: Text(doc.name, overflow: TextOverflow.ellipsis, style: TextStyle(color: P.slate))),
-          _btn(Icons.undo, doc.canUndo ? doc.undo : null, tip: 'Desfazer'),
-          _btn(Icons.redo, doc.canRedo ? doc.redo : null, tip: 'Refazer'),
-          _btn(Icons.fit_screen, () => fit.value++, tip: 'Ajustar à tela'),
-          _btn(Icons.layers_outlined, () => showLayersPanel(context, doc), tip: 'Camadas'),
-          _btn(Icons.ios_share, () => showExportPanel(context, doc), tip: 'Exportar'),
+          Builder(
+              builder: (ctx) => _btn(Icons.menu,
+                  () => Scaffold.of(ctx).openDrawer(),
+                  tip: 'Menu')),
+          _btn(Icons.arrow_back, () async {
+            await _save();
+            if (mounted) Navigator.pop(context);
+          }, tip: 'Voltar'),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                doc.name,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+          _btn(Icons.undo, doc.canUndo ? doc.undo : null,
+              tip: 'Desfazer'),
+          _btn(Icons.redo, doc.canRedo ? doc.redo : null,
+              tip: 'Refazer'),
+          _btn(Icons.fit_screen, () => fit.value++,
+              tip: 'Ajustar à tela'),
+          _btn(Icons.layers_outlined, () => showLayersPanel(context, doc),
+              tip: 'Camadas'),
+          _btn(Icons.ios_share, () => showExportPanel(context, doc),
+              tip: 'Exportar'),
         ]),
       );
 
@@ -139,36 +180,159 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
                 onChanged: (x) => tools.set(() => f(x)))),
       ]);
 
+  Widget _toolButton(
+          IconData icon, String label, VoidCallback onTap,
+          {bool active = false}) =>
+      Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: Material(
+          color: active ? P.violet.withOpacity(.2) : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onTap,
+            child: SizedBox(
+              width: 58,
+              height: 54,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 20, color: active ? P.violet : P.slate),
+                  const SizedBox(height: 3),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 9,
+                      color: active ? P.text : P.slate,
+                      fontWeight:
+                          active ? FontWeight.w600 : FontWeight.normal,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
   Widget _dock() {
     final b = tools.brush;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
-      padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
-      decoration: BoxDecoration(color: P.graphite.withOpacity(.98), borderRadius: const BorderRadius.vertical(top: Radius.circular(22))),
+      margin: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+      padding: const EdgeInsets.fromLTRB(10, 7, 10, 9),
+      decoration: BoxDecoration(
+        color: P.graphite.withOpacity(.98),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: P.slate.withOpacity(.16)),
+        boxShadow: [
+          BoxShadow(
+              color: Colors.black.withOpacity(.16),
+              blurRadius: 14,
+              offset: const Offset(0, 4))
+        ],
+      ),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
           Expanded(
             child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(foregroundColor: P.text, side: BorderSide(color: P.slate), alignment: Alignment.centerLeft),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: P.text,
+                side: BorderSide(color: P.slate.withOpacity(.35)),
+                alignment: Alignment.centerLeft,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+              ),
               onPressed: () => showBrushPanel(context, tools),
-              icon: const Icon(Icons.brush),
-              label: Text(b.name, overflow: TextOverflow.ellipsis),
+              icon: Icon(Icons.brush, color: P.violet, size: 19),
+              label: Text(b.name,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
             ),
           ),
           const SizedBox(width: 6),
-          _btn(Icons.auto_fix_normal, _toggleEraser, on: b.erase, tip: 'Borracha'),
-          _btn(Icons.tune, () => setState(() => showSliders = !showSliders), on: showSliders, tip: 'Ajustes'),
-          GestureDetector(onTap: _color, child: AnimatedContainer(duration: const Duration(milliseconds:180), width: 36, height: 36, margin: const EdgeInsets.only(left: 4), decoration: BoxDecoration(color: tools.color, shape: BoxShape.circle, border: Border.all(color: P.text, width: 2)))),
+          _btn(Icons.auto_fix_normal, _toggleEraser,
+              on: b.erase, tip: 'Borracha'),
+          _btn(Icons.tune_rounded,
+              () => setState(() => showSliders = !showSliders),
+              on: showSliders, tip: 'Ajustes do pincel'),
+          GestureDetector(
+            onTap: _color,
+            child: Tooltip(
+              message: 'Cor do pincel',
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 34,
+                height: 34,
+                margin: const EdgeInsets.only(left: 5, right: 2),
+                decoration: BoxDecoration(
+                  color: tools.color,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: P.text.withOpacity(.8), width: 2),
+                  boxShadow: [
+                    BoxShadow(color: tools.color.withOpacity(.25), blurRadius: 8)
+                  ],
+                ),
+              ),
+            ),
+          ),
         ]),
-        SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
-          _btn(Icons.format_color_fill, () => tools.set(() => tools.mode = tools.mode == Mode.fill ? Mode.draw : Mode.fill), on: tools.mode == Mode.fill, tip: 'Balde'),
-          _btn(Icons.colorize, () => tools.set(() => tools.mode = tools.mode == Mode.pick ? Mode.draw : Mode.pick), on: tools.mode == Mode.pick, tip: 'Conta-gotas'),
-          _btn(Icons.palette_outlined, () => showPalettePanel(context, tools, pal), tip: 'Paletas'),
-          _btn(Icons.horizontal_rule, ()=>tools.set(()=>tools.shape = tools.shape==ShapeKind.line?ShapeKind.none:ShapeKind.line), on: tools.shape==ShapeKind.line, tip:'Linha reta'),
-          _btn(Icons.crop_square, ()=>tools.set(()=>tools.shape = tools.shape==ShapeKind.rect?ShapeKind.none:ShapeKind.rect), on: tools.shape==ShapeKind.rect, tip:'Retângulo'),
-          _btn(Icons.circle_outlined, ()=>tools.set(()=>tools.shape = tools.shape==ShapeKind.ellipse?ShapeKind.none:ShapeKind.ellipse), on: tools.shape==ShapeKind.ellipse, tip:'Círculo/Elipse'),
-          _btn(Icons.straighten, ()=>tools.set(()=>tools.rulers=!tools.rulers), on: tools.rulers, tip:'Réguas'),
-        ])),
+        const SizedBox(height: 7),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [
+            _toolButton(
+              Icons.format_color_fill,
+              'Preencher',
+              () => tools.set(() => tools.mode =
+                  tools.mode == Mode.fill ? Mode.draw : Mode.fill),
+              active: tools.mode == Mode.fill,
+            ),
+            _toolButton(
+              Icons.colorize,
+              'Conta-gotas',
+              () => tools.set(() => tools.mode =
+                  tools.mode == Mode.pick ? Mode.draw : Mode.pick),
+              active: tools.mode == Mode.pick,
+            ),
+            _toolButton(
+              Icons.palette_outlined,
+              'Paletas',
+              () => showPalettePanel(context, tools, pal),
+            ),
+            _toolButton(
+              Icons.horizontal_rule,
+              'Linha',
+              () => tools.set(() => tools.shape =
+                  tools.shape == ShapeKind.line ? ShapeKind.none : ShapeKind.line),
+              active: tools.shape == ShapeKind.line,
+            ),
+            _toolButton(
+              Icons.crop_square,
+              'Retângulo',
+              () => tools.set(() => tools.shape =
+                  tools.shape == ShapeKind.rect ? ShapeKind.none : ShapeKind.rect),
+              active: tools.shape == ShapeKind.rect,
+            ),
+            _toolButton(
+              Icons.circle_outlined,
+              'Elipse',
+              () => tools.set(() => tools.shape = tools.shape ==
+                      ShapeKind.ellipse
+                  ? ShapeKind.none
+                  : ShapeKind.ellipse),
+              active: tools.shape == ShapeKind.ellipse,
+            ),
+            _toolButton(
+              Icons.straighten,
+              'Réguas',
+              () => tools.set(() => tools.rulers = !tools.rulers),
+              active: tools.rulers,
+            ),
+          ]),
+        ),
         if (showSliders || tools.mode == Mode.fill) ...[
           if (tools.mode == Mode.fill) ..._fillSliders() else ...[
             _slider('Tamanho ${b.size.round()}', b.size, 1, 150, (v) => b.size = v),

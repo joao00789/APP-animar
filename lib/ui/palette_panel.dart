@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
@@ -83,18 +84,46 @@ class _PalState extends State<_Pal> {
           ]));
 
   Future<void> _extractFromImage() async {
+    ui.Codec? codec;
+    ui.Image? image;
     try {
       final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 200, maxHeight: 200);
       if (x == null) return;
       final bytes = await x.readAsBytes();
-      final codec = await ui.instantiateImageCodec(bytes);
+      codec = await ui.instantiateImageCodec(bytes);
       final frame = await codec.getNextFrame();
+      image = frame.image;
       final bd = await frame.image.toByteData(format: ui.ImageByteFormat.rawRgba);
-      if (bd == null) return;
+      if (bd == null) {
+        throw StateError('Não foi possível ler os pixels da imagem.');
+      }
       final colors = PaletteState.extractFromRgba(bd.buffer.asUint8List());
-      if (colors.isEmpty) return;
+      if (colors.isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Não foram encontradas cores na imagem.')),
+          );
+        }
+        return;
+      }
       p.create('Da imagem', colors);
-    } catch (_) {}
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Paleta criada a partir da imagem.')),
+        );
+      }
+    } catch (error, stackTrace) {
+      debugPrint('Falha ao extrair cores da imagem: $error\n$stackTrace');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('Não foi possível extrair cores desta imagem.')),
+        );
+      }
+    } finally {
+      image?.dispose();
+      await codec?.dispose();
+    }
   }
 
   Widget _sw(Color c, VoidCallback tap, [VoidCallback? long]) => GestureDetector(
@@ -245,33 +274,279 @@ class ReorderableWrapOrGrid extends StatelessWidget {
   Widget _box(Color c, bool sel) => Container(width:44,height:44, decoration: BoxDecoration(color:c,borderRadius:BorderRadius.circular(10), border: Border.all(color: sel?Colors.white:P.slate, width: sel?2:1)));
 }
 
-class _GradientTab extends StatelessWidget {
-  final ToolState tools; const _GradientTab({required this.tools});
+class _GradientTab extends StatefulWidget {
+  final ToolState tools;
+  const _GradientTab({required this.tools});
+
   @override
-  Widget build(BuildContext context) => ListenableBuilder(listenable: tools, builder: (_,__) {
-    final f = tools.fill; final g = tools.grad;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SwitchListTile(dense:true, title: const Text('Usar gradiente no balde'), value: f.gradient, onChanged: (v)=>tools.set(()=>f.gradient=v)),
-      Wrap(spacing:8, children: [
-        ChoiceChip(label: const Text('Linear'), selected: !g.radial, selectedColor: P.violet, onSelected: (_)=>tools.set(()=>g.radial=false)),
-        ChoiceChip(label: const Text('Radial'), selected: g.radial, selectedColor: P.violet, onSelected: (_)=>tools.set(()=>g.radial=true)),
-      ]),
-      const SizedBox(height:8),
-      SizedBox(height:44, child: Row(children: [for (var i=0;i<g.stops.length;i++) Expanded(child: GestureDetector(onTap: () async {
-        var cur = g.stops[i].color;
-        await showDialog(context: context, builder: (_)=>AlertDialog(content: SingleChildScrollView(child: ColorPicker(pickerColor: cur, onColorChanged: (c)=>cur=c, enableAlpha:true, hexInputBar:true)), actions:[TextButton(onPressed: ()=>Navigator.pop(context), child: const Text('OK'))]));
-        tools.set(()=>g.stops[i].color=cur);
-      }, child: Container(margin: const EdgeInsets.symmetric(horizontal:2), decoration: BoxDecoration(color:g.stops[i].color,borderRadius: BorderRadius.circular(8), border: Border.all(color:P.slate)))))])),
-      Row(children: [
-        TextButton.icon(onPressed: ()=>tools.set(()=>g.stops.add(GradStop(1, tools.color))), icon: const Icon(Icons.add), label: const Text('Ponto')),
-        TextButton.icon(onPressed: g.stops.length>2?()=>tools.set(()=>g.stops.removeLast()):null, icon: const Icon(Icons.remove), label: const Text('Remover')),
-      ]),
-      Row(children:[const SizedBox(width:100,child:Text('Ângulo')), Expanded(child: Slider(value:g.angle, min:0, max:6.283, onChanged:(v)=>tools.set(()=>g.angle=v)))]),
-      Container(height:56, decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: LinearGradient(colors: [for(final s in g.stops) s.color], transform: GradientRotation(g.angle))),),
-      const SizedBox(height:8),
-      Text('O gradiente é aplicado pelo balde quando "Gradiente" está ativo.', style: TextStyle(color:P.slate,fontSize:12)),
-    ]);
-  });
+  State<_GradientTab> createState() => _GradientTabState();
+}
+
+class _GradientTabState extends State<_GradientTab> {
+  GradStop? selected;
+
+  @override
+  void initState() {
+    super.initState();
+    selected = widget.tools.grad.stops.first;
+  }
+
+  Future<void> _editColor(GradStop stop) async {
+    var color = stop.color;
+    final result = await showDialog<Color>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Cor do ponto'),
+        content: SingleChildScrollView(
+          child: ColorPicker(
+            pickerColor: color,
+            onColorChanged: (value) => color = value,
+            enableAlpha: true,
+            hexInputBar: true,
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancelar')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, color),
+              child: const Text('Aplicar')),
+        ],
+      ),
+    );
+    if (result != null) {
+      widget.tools.set(() => stop.color = result);
+    }
+  }
+
+  void _addStop() {
+    final gradient = widget.tools.grad;
+    final stops = gradient.stops..sort((a, b) => a.pos.compareTo(b.pos));
+    var gapIndex = 0;
+    var largestGap = -1.0;
+    for (var i = 0; i < stops.length - 1; i++) {
+      final gap = stops[i + 1].pos - stops[i].pos;
+      if (gap > largestGap) {
+        largestGap = gap;
+        gapIndex = i;
+      }
+    }
+    final left = stops[gapIndex];
+    final right = stops[gapIndex + 1];
+    final stop = GradStop(
+      (left.pos + right.pos) / 2,
+      Color.lerp(left.color, right.color, .5)!,
+    );
+    widget.tools.set(() {
+      gradient.stops.add(stop);
+      gradient.stops.sort((a, b) => a.pos.compareTo(b.pos));
+    });
+    setState(() => selected = stop);
+  }
+
+  void _removeStop() {
+    final stops = widget.tools.grad.stops;
+    if (stops.length <= 2 || selected == null) return;
+    final index = stops.indexOf(selected);
+    final replacement = stops[index == 0 ? 1 : index - 1];
+    widget.tools.set(() => stops.remove(selected));
+    setState(() => selected = replacement);
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: widget.tools, builder: (_, __) {
+        final tools = widget.tools;
+        final fill = tools.fill;
+        final gradient = tools.grad;
+        final stops = gradient.stops
+          ..sort((a, b) => a.pos.compareTo(b.pos));
+        if (!stops.contains(selected)) selected = stops.first;
+        final current = selected!;
+        final degrees = (gradient.angle * 180 / math.pi) % 360;
+        final preview = gradient.radial
+            ? RadialGradient(
+                colors: [for (final stop in stops) stop.color],
+                stops: [
+                  for (final stop in stops)
+                    stop.pos.clamp(0.0, 1.0).toDouble()
+                ],
+              )
+            : LinearGradient(
+                colors: [for (final stop in stops) stop.color],
+                stops: [
+                  for (final stop in stops)
+                    stop.pos.clamp(0.0, 1.0).toDouble()
+                ],
+                transform: GradientRotation(gradient.angle),
+              );
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: const Text('Usar gradiente no balde'),
+              value: fill.gradient,
+              onChanged: (value) =>
+                  tools.set(() => fill.gradient = value),
+            ),
+            Wrap(
+              spacing: 8,
+              children: [
+                ChoiceChip(
+                  label: const Text('Linear'),
+                  selected: !gradient.radial,
+                  selectedColor: P.violet.withOpacity(.24),
+                  onSelected: (_) =>
+                      tools.set(() => gradient.radial = false),
+                ),
+                ChoiceChip(
+                  label: const Text('Radial'),
+                  selected: gradient.radial,
+                  selectedColor: P.violet.withOpacity(.24),
+                  onSelected: (_) =>
+                      tools.set(() => gradient.radial = true),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text('Pontos de cor',
+                      style: TextStyle(fontWeight: FontWeight.w600)),
+                ),
+                IconButton(
+                  tooltip: 'Adicionar ponto no maior intervalo',
+                  onPressed: _addStop,
+                  icon: const Icon(Icons.add_circle_outline),
+                ),
+                IconButton(
+                  tooltip: 'Remover ponto selecionado',
+                  onPressed: stops.length > 2 ? _removeStop : null,
+                  icon: const Icon(Icons.remove_circle_outline),
+                ),
+              ],
+            ),
+            SizedBox(
+              height: 82,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: stops.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (_, index) {
+                  final stop = stops[index];
+                  final isSelected = identical(stop, current);
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => setState(() => selected = stop),
+                    onLongPress: () => _editColor(stop),
+                    child: Container(
+                      width: 62,
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? P.violet.withOpacity(.16)
+                            : P.bg.withOpacity(.45),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isSelected
+                              ? P.violet
+                              : P.slate.withOpacity(.25),
+                          width: isSelected ? 1.5 : 1,
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: stop.color,
+                              shape: BoxShape.circle,
+                              border:
+                                  Border.all(color: P.slate.withOpacity(.5)),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text('${(stop.pos * 100).round()}%',
+                              style: const TextStyle(fontSize: 10)),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Posição do ponto · ${(current.pos * 100).round()}%',
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: () => _editColor(current),
+                  icon: const Icon(Icons.color_lens_outlined, size: 18),
+                  label: const Text('Editar cor'),
+                ),
+              ],
+            ),
+            Slider(
+              value: current.pos.clamp(0.0, 1.0).toDouble(),
+              min: 0,
+              max: 1,
+              divisions: 100,
+              onChanged: (value) {
+                tools.set(() {
+                  current.pos = value;
+                  stops.sort((a, b) => a.pos.compareTo(b.pos));
+                });
+                setState(() => selected = current);
+              },
+            ),
+            if (!gradient.radial)
+              Row(
+                children: [
+                  Expanded(
+                    child: Text('Direção · ${degrees.round()}°',
+                        style: const TextStyle(fontSize: 13)),
+                  ),
+                  Icon(Icons.rotate_90_degrees_ccw,
+                      size: 18, color: P.slate),
+                ],
+              ),
+            if (!gradient.radial)
+              Slider(
+                value: gradient.angle,
+                min: 0,
+                max: math.pi * 2,
+                divisions: 360,
+                onChanged: (value) =>
+                    tools.set(() => gradient.angle = value),
+              ),
+            Container(
+              height: 58,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                gradient: preview,
+                border: Border.all(color: P.slate.withOpacity(.35)),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Toque em um ponto para selecioná-lo; mantenha pressionado para editar sua cor e transparência.',
+              style: TextStyle(color: P.slate, fontSize: 12, height: 1.4),
+            ),
+          ],
+        );
+      });
 }
 
 class _PatternTab extends StatelessWidget {

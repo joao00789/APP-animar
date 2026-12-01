@@ -112,57 +112,254 @@ class _HomeState extends State<HomeScreen> {
     return '${t(d.day)}/${t(d.month)} ${t(d.hour)}:${t(d.minute)}';
   }
 
+  Widget _projectCard(ProjectInfo p) => Material(
+        color: P.graphite,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () async {
+            final d = await ProjectStore.load(p.id);
+            if (d != null && mounted) _open(d);
+          },
+          onLongPress: () => _menu(p),
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF2F0EE),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.file(
+                          File(p.thumb),
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => Icon(
+                            Icons.brush,
+                            size: 38,
+                            color: P.slate,
+                          ),
+                        ),
+                        Positioned(
+                          left: 8,
+                          top: 8,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: Colors.black.withOpacity(.58),
+                              borderRadius: BorderRadius.circular(7),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 7, vertical: 4),
+                              child: Text(
+                                '${p.w} × ${p.h}',
+                                style: const TextStyle(
+                                    color: Colors.white, fontSize: 10),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            p.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w600, fontSize: 14),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _date(p.modified),
+                            style: TextStyle(fontSize: 11, color: P.slate),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      tooltip: 'Opções do projeto',
+                      onPressed: () => _menu(p),
+                      icon: const Icon(Icons.more_horiz),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  Widget _emptyState() => Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 112,
+                height: 112,
+                decoration: BoxDecoration(
+                  color: P.violet.withOpacity(.13),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.brush, size: 48, color: P.violet),
+              ),
+              const SizedBox(height: 22),
+              const Text(
+                'Seu próximo desenho começa aqui',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Crie um projeto para desenhar, animar quadro a quadro e dar vida às suas ideias.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: P.slate, height: 1.45),
+              ),
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: P.violet,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+                ),
+                onPressed: _new,
+                icon: const Icon(Icons.add),
+                label: const Text('Criar primeiro projeto'),
+              ),
+            ],
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final folders = {for (final i in items) if (i.folder.isNotEmpty) i.folder};
     final shown = items.where((i) => folder.isEmpty || i.folder == folder).toList();
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(backgroundColor: P.violet, onPressed: _new, icon: const Icon(Icons.add), label: Text('Novo')),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: P.violet,
+        foregroundColor: P.bg,
+        elevation: 3,
+        onPressed: _new,
+        icon: const Icon(Icons.add),
+        label: const Text('Novo projeto'),
+      ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children:[
-              const Expanded(child: Text('Studio Anim', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700))),
-              IconButton(onPressed: ()=>showThemePanel(context), icon: const Icon(Icons.color_lens_outlined))
-            ]),
-            const SizedBox(height: 10),
-            if (folders.isNotEmpty)
-              SizedBox(height: 40, child: ListView(scrollDirection: Axis.horizontal, children: [
-                for (final f in ['', ...folders])
-                  Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(label: Text(f.isEmpty ? 'Todos' : f), selected: folder == f, selectedColor: P.violet, onSelected: (_) => setState(() => folder = f))),
-              ])),
-            Expanded(
-              child: shown.isEmpty
-                  ? Center(child: Text('Nenhum projeto ainda.\nToque em Novo para começar.', textAlign: TextAlign.center, style: TextStyle(color: P.slate)))
-                  : GridView.builder(
-                      padding: const EdgeInsets.only(top: 8, bottom: 80),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: .85),
-                      itemCount: shown.length,
-                      itemBuilder: (_, i) {
-                        final p = shown[i];
-                        return TweenAnimationBuilder<double>(
-                          tween: Tween(begin:.96,end:1), duration: Duration(milliseconds: 220 + i*30),
-                          builder: (_,v,ch)=>Transform.scale(scale:v, child: Opacity(opacity:v, child: ch)),
-                          child: GestureDetector(
-                            onTap: () async { final d = await ProjectStore.load(p.id); if (d != null && mounted) _open(d); },
-                            onLongPress: () => _menu(p),
-                            child: Container(
-                              decoration: BoxDecoration(color: P.graphite, borderRadius: BorderRadius.circular(14), boxShadow:[BoxShadow(color: Colors.black.withOpacity(.12), blurRadius:8, offset: const Offset(0,3))]),
-                              padding: const EdgeInsets.all(8),
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Expanded(child: Center(child: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.file(File(p.thumb), fit: BoxFit.contain, errorBuilder: (_, __, ___) => Container(color: Colors.white))))),
-                                const SizedBox(height: 6),
-                                Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                                Text('${p.w}×${p.h} · ${_date(p.modified)}', style: TextStyle(fontSize: 11, color: P.slate)),
-                              ]),
-                            ),
-                          ),
-                        );
-                      },
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: P.violet.withOpacity(.15),
+                      borderRadius: BorderRadius.circular(13),
                     ),
-            ),
-          ]),
+                    child: Icon(Icons.brush, color: P.violet),
+                  ),
+                  const SizedBox(width: 11),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Studio Anim',
+                            style: TextStyle(
+                                fontSize: 21, fontWeight: FontWeight.w700)),
+                        SizedBox(height: 2),
+                        Text('Desenhe. Anime. Dê vida.',
+                            style: TextStyle(fontSize: 12)),
+                      ],
+                    ),
+                  ),
+                  IconButton.filledTonal(
+                    tooltip: 'Temas do app',
+                    onPressed: () => showThemePanel(context),
+                    icon: const Icon(Icons.palette_outlined),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 26),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text('Seus projetos',
+                        style: TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.w700)),
+                  ),
+                  if (items.isNotEmpty)
+                    Text('${shown.length} itens',
+                        style: TextStyle(fontSize: 12, color: P.slate)),
+                ],
+              ),
+              if (folders.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 40,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      for (final f in ['', ...folders])
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: Text(f.isEmpty ? 'Todos' : f),
+                            selected: folder == f,
+                            selectedColor: P.violet.withOpacity(.24),
+                            onSelected: (_) => setState(() => folder = f),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              Expanded(
+                child: shown.isEmpty
+                    ? _emptyState()
+                    : GridView.builder(
+                        padding: const EdgeInsets.only(top: 8, bottom: 84),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 14,
+                          crossAxisSpacing: 14,
+                          childAspectRatio: .78,
+                        ),
+                        itemCount: shown.length,
+                        itemBuilder: (_, i) => TweenAnimationBuilder<double>(
+                          tween: Tween(begin: .96, end: 1),
+                          duration: Duration(milliseconds: 180 + i * 25),
+                          builder: (_, v, child) => Transform.scale(
+                              scale: v,
+                              child: Opacity(opacity: v, child: child)),
+                          child: _projectCard(shown[i]),
+                        ),
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -55,8 +55,17 @@ class ProjectStore {
     return out;
   }
 
-  static Future<void> save(Document d) =>
-      _last = (_last ?? Future.value()).then((_) => _save(d)).catchError((_) {});
+  static Future<void> save(Document d) {
+    final previous = _last;
+    final next = previous == null
+        ? _save(d)
+        : previous.then(
+            (_) => _save(d),
+            onError: (Object _, StackTrace __) => _save(d),
+          );
+    _last = next;
+    return next;
+  }
 
   static Future<void> _save(Document d) async {
     d.flush();

@@ -72,10 +72,51 @@ class AppThemeState extends ChangeNotifier {
         useMaterial3: true,
         brightness: ThemeData.estimateBrightnessForColor(current.bgC) == Brightness.dark ? Brightness.dark : Brightness.light,
         scaffoldBackgroundColor: current.bgC,
-        colorScheme: ColorScheme.fromSeed(seedColor: current.accentC, brightness: ThemeData.estimateBrightnessForColor(current.bgC), surface: current.surfaceC, onSurface: current.textC),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: current.accentC,
+          brightness: ThemeData.estimateBrightnessForColor(current.bgC),
+          surface: current.surfaceC,
+          onSurface: current.textC,
+        ),
+        iconTheme: IconThemeData(color: current.textC),
         bottomSheetTheme: BottomSheetThemeData(backgroundColor: current.surfaceC, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24)))),
         sliderTheme: SliderThemeData(activeTrackColor: current.accentC, inactiveTrackColor: p.slate, thumbColor: current.accentC, trackHeight: 3),
         appBarTheme: AppBarTheme(backgroundColor: current.bgC, foregroundColor: current.textC),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: current.bgC.withOpacity(.55),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: p.slate.withOpacity(.3)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: p.slate.withOpacity(.3)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: current.accentC, width: 1.5),
+          ),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            backgroundColor: current.accentC,
+            foregroundColor:
+                ThemeData.estimateBrightnessForColor(current.accentC) ==
+                        Brightness.dark
+                    ? current.textC
+                    : current.bgC,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        ),
+        chipTheme: ChipThemeData(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          side: BorderSide(color: p.slate.withOpacity(.25)),
+          selectedColor: current.accentC.withOpacity(.22),
+        ),
       );
 
   Future<File> _f() async => File('${(await getApplicationDocumentsDirectory()).path}/app_theme.json');
