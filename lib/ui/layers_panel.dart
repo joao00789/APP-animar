@@ -1,6 +1,42 @@
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../core/engine/document.dart';
 import 'theme.dart';
+
+Future<void> _importReferenceImage(BuildContext context, Document doc) async {
+  ui.Codec? codec;
+  ui.Image? decoded;
+  try {
+    final file = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: doc.w.toDouble(),
+      maxHeight: doc.h.toDouble(),
+      imageQuality: 100,
+    );
+    if (file == null) return;
+    codec = await ui.instantiateImageCodec(await file.readAsBytes());
+    decoded = (await codec.getNextFrame()).image;
+    doc.addReferenceImage(decoded);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Imagem adicionada. A camada de desenho está acima dela.'),
+        ),
+      );
+    }
+  } catch (error, stackTrace) {
+    debugPrint('Falha ao importar imagem de referência: $error\n$stackTrace');
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Não foi possível importar essa imagem.')),
+      );
+    }
+  } finally {
+    decoded?.dispose();
+    codec?.dispose();
+  }
+}
 
 void showLayersPanel(BuildContext context, Document doc) {
   showAppBottomSheet(
@@ -20,6 +56,10 @@ void showLayersPanel(BuildContext context, Document doc) {
                 const Text('Camadas',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                 const Spacer(),
+                IconButton(
+                    tooltip: 'Importar imagem para desenhar por cima',
+                    onPressed: () => _importReferenceImage(context, doc),
+                    icon: const Icon(Icons.add_photo_alternate_outlined)),
                 IconButton(
                     tooltip: 'Nova',
                     onPressed: doc.addLayer,

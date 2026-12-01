@@ -18,6 +18,7 @@ jobs:
       - name: Disable lintVital (CI lint crash workaround)
         run: python3 .github/scripts/patch_android_lint.py
       - run: flutter pub get
+      - run: dart run flutter_launcher_icons
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter test
       - run: flutter build apk --release

@@ -75,3 +75,5 @@ projetos (.sanim), export GIF/MP4/PNG. NADA de botão decorativo: tudo funcional
 - Interface prioriza paisagem; ajustes do balde ficam recolhidos ao selecioná-lo e podem ser abertos/fechados pelo botão de ajustes.
 - Sliders padronizados com trilho e alça maiores, realce de interação e valor visível durante o ajuste.
 - Criação de projetos oferece proporções pré-definidas com prévia visual de quadro/player, seletor de resolução por proporção e dimensões personalizadas.
+- O painel de camadas importa imagem da galeria como referência bloqueada, ajustada proporcionalmente ao quadro e mantida entre os quadros; cria uma camada de desenho ativa acima dela.
+- Ícones de pincéis e borrachas foram individualizados, com destaque animado nas ferramentas selecionadas; a logo em `assets/app_logo.jpeg` é usada para gerar o ícone Android no CI.

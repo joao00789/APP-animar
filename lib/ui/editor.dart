@@ -183,35 +183,55 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
 
   Widget _toolButton(
           IconData icon, String label, VoidCallback onTap,
-          {bool active = false}) =>
+          {bool active = false, Color? tint}) =>
       Padding(
         padding: const EdgeInsets.only(right: 6),
-        child: Material(
-          color: active ? P.violet.withOpacity(.2) : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-          child: InkWell(
+        child: AnimatedScale(
+          scale: active ? 1.04 : 1,
+          duration: const Duration(milliseconds: 170),
+          curve: Curves.easeOut,
+          child: Material(
+            color: active ? P.violet.withOpacity(.22) : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
-            onTap: onTap,
-            child: SizedBox(
-              width: 58,
-              height: 54,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, size: 20, color: active ? P.violet : P.slate),
-                  const SizedBox(height: 3),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 9,
-                      color: active ? P.text : P.slate,
-                      fontWeight:
-                          active ? FontWeight.w600 : FontWeight.normal,
-                    ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: onTap,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 170),
+                width: 58,
+                height: 54,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: active ? P.accent.withOpacity(.55) : Colors.transparent,
                   ),
-                ],
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 150),
+                      child: Icon(
+                        icon,
+                        key: ValueKey(active),
+                        size: 20,
+                        color: active ? P.accent : (tint ?? P.slate),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 9,
+                        color: active ? P.text : P.slate,
+                        fontWeight:
+                            active ? FontWeight.w600 : FontWeight.normal,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -247,14 +267,18 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
                     borderRadius: BorderRadius.circular(12)),
               ),
               onPressed: () => showBrushPanel(context, tools),
-              icon: Icon(Icons.brush, color: P.violet, size: 19),
+              icon: Icon(
+                b.erase ? Icons.ink_eraser_outlined : brushIcon(b),
+                color: P.violet,
+                size: 19,
+              ),
               label: Text(b.name,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.w600)),
             ),
           ),
           const SizedBox(width: 6),
-          _btn(Icons.auto_fix_normal, _toggleEraser,
+          _btn(Icons.ink_eraser_outlined, _toggleEraser,
               on: b.erase, tip: 'Borracha'),
           _btn(Icons.tune_rounded,
               () => setState(() => showSliders = !showSliders),
@@ -296,6 +320,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
                     tools.mode == Mode.fill ? Mode.draw : Mode.fill);
               },
               active: tools.mode == Mode.fill,
+              tint: const Color(0xFF79B9A6),
             ),
             _toolButton(
               Icons.colorize,
@@ -303,11 +328,13 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
               () => tools.set(() => tools.mode =
                   tools.mode == Mode.pick ? Mode.draw : Mode.pick),
               active: tools.mode == Mode.pick,
+              tint: const Color(0xFFD8B768),
             ),
             _toolButton(
               Icons.palette_outlined,
               'Paletas',
               () => showPalettePanel(context, tools, pal),
+              tint: const Color(0xFFD69AB8),
             ),
             _toolButton(
               Icons.horizontal_rule,
@@ -315,6 +342,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
               () => tools.set(() => tools.shape =
                   tools.shape == ShapeKind.line ? ShapeKind.none : ShapeKind.line),
               active: tools.shape == ShapeKind.line,
+              tint: const Color(0xFF91B6D8),
             ),
             _toolButton(
               Icons.crop_square,
@@ -322,6 +350,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
               () => tools.set(() => tools.shape =
                   tools.shape == ShapeKind.rect ? ShapeKind.none : ShapeKind.rect),
               active: tools.shape == ShapeKind.rect,
+              tint: const Color(0xFF91B6D8),
             ),
             _toolButton(
               Icons.circle_outlined,
@@ -331,12 +360,14 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
                   ? ShapeKind.none
                   : ShapeKind.ellipse),
               active: tools.shape == ShapeKind.ellipse,
+              tint: const Color(0xFF91B6D8),
             ),
             _toolButton(
               Icons.straighten,
               'Réguas',
               () => tools.set(() => tools.rulers = !tools.rulers),
               active: tools.rulers,
+              tint: const Color(0xFF79B9A6),
             ),
           ]),
         ),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart' show compute;
@@ -173,6 +174,44 @@ class Document extends ChangeNotifier {
   }
 
   void addLayer() => _insert(Layer(_next, 'Camada ${_next++}'), active + 1);
+
+  void addReferenceImage(ui.Image source) {
+    flush();
+    final scale = math.min(w / source.width, h / source.height);
+    final width = source.width * scale;
+    final height = source.height * scale;
+    final rect = Rect.fromLTWH(
+      (w - width) / 2,
+      (h - height) / 2,
+      width,
+      height,
+    );
+    final bounds = Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble());
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder, bounds);
+    canvas.drawImageRect(
+      source,
+      Rect.fromLTWH(
+        0,
+        0,
+        source.width.toDouble(),
+        source.height.toDouble(),
+      ),
+      rect,
+      Paint()..filterQuality = FilterQuality.high,
+    );
+    final image = recorder.endRecording().toImageSync(w, h);
+    final reference = Layer(_next++, 'Imagem de referência')
+      ..locked = true
+      ..img = image;
+    for (final frame in frames) {
+      frame.imgs[reference.id] = image;
+    }
+    _insert(reference, active + 1);
+    addLayer();
+    layers[active].name = 'Desenho';
+    changed();
+  }
 
   void duplicate() {
     flush();

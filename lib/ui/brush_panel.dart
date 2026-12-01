@@ -10,6 +10,29 @@ const _neonColors = [
   0xFF00E5FF, 0xFFFF2D95, 0xFF9BFF3D, 0xFFFF8A1F, 0xFF8A4DFF, 0xFFFF2D2D
 ];
 
+IconData brushIcon(BrushDef brush) {
+  if (brush.erase) return Icons.ink_eraser_outlined;
+  return switch (brush.id) {
+    'pencil' => Icons.edit,
+    'mech' => Icons.edit_outlined,
+    'sketch' => Icons.draw,
+    'ink' => Icons.draw_outlined,
+    'tech' => Icons.border_color,
+    'marker' => Icons.border_color_outlined,
+    'air' => Icons.air,
+    'water' => Icons.water_drop_outlined,
+    'oil' => Icons.brush,
+    'acrylic' => Icons.brush_outlined,
+    'softb' => Icons.blur_on,
+    'hardb' => Icons.brush,
+    'texture' => Icons.texture,
+    'pixel' => Icons.grid_4x4,
+    'neon' => Icons.bolt,
+    'smudge' => Icons.blur_circular,
+    _ => Icons.brush_outlined,
+  };
+}
+
 void showBrushPanel(BuildContext context, ToolState t) => showAppBottomSheet(
     context: context, isScrollControlled: true, builder: (_) => _Panel(t));
 
@@ -155,17 +178,32 @@ class _PanelState extends State<_Panel> {
         onTap: () => t.select(e),
         child: Container(
           decoration: BoxDecoration(
-              color: e.erase ? P.slate : Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                  color: t.brush.id == e.id ? P.accent : Colors.transparent, width: 2)),
+            color: e.erase ? P.graphite : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: t.brush.id == e.id ? P.accent : P.slate.withOpacity(.22),
+              width: t.brush.id == e.id ? 2 : 1,
+            ),
+          ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(10),
             child: Stack(children: [
               Positioned.fill(
                   child: e.erase
-                      ? Icon(Icons.auto_fix_normal, color: P.text)
+                      ? Center(
+                          child: Icon(brushIcon(e), color: P.text, size: 32),
+                        )
                       : CustomPaint(painter: _Prev(e, t.color, t.color2))),
+              if (!e.erase)
+                Positioned(
+                  top: 5,
+                  left: 7,
+                  child: Icon(
+                    brushIcon(e),
+                    size: 17,
+                    color: const Color(0xFF30343B).withOpacity(.78),
+                  ),
+                ),
               Positioned(
                   left: 6,
                   bottom: 4,
