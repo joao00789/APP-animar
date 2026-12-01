@@ -14,9 +14,7 @@ enum class EditorPanel { NONE, BRUSHES, COLORS, LAYERS, PALETTES, PROJECT, ANIMA
 enum class ColorTab { BASIC, GRADIENT, PATTERN }
 enum class BasicPickerMode { WHEEL, HSV, HSL, RGB, HEX }
 
-class EditorState(
-    initialProject: Project = Project.newDrawing("Novo desenho", 720, 1280)
-) {
+class EditorState(initialProject: Project = Project.newDrawing("Novo desenho", 720, 1280)) {
     var project by mutableStateOf(initialProject)
     var tool by mutableStateOf(Tool.BRUSH)
     var activePanel by mutableStateOf(EditorPanel.NONE)
@@ -33,28 +31,20 @@ class EditorState(
     var activeColor by mutableLongStateOf(0xFF1B1E23)
     var secondaryColor by mutableLongStateOf(0xFFFFFFFF)
     var activeAlpha by mutableFloatStateOf(1f)
-    var recentColors = mutableStateListOf<Long>(
-        0xFF1B1E23, 0xFFFFFFFF, 0xFF34465C, 0xFF38594E, 0xFF704C5A, 0xFF55466F
-    )
+    var recentColors = mutableStateListOf<Long>(0xFF1B1E23, 0xFFFFFFFF, 0xFF34465C, 0xFF38594E, 0xFF704C5A, 0xFF55466F)
 
-    // Gradient
     var gradientType by mutableStateOf(GradientType.LINEAR)
     var gradientAngle by mutableFloatStateOf(0f)
-    val gradientStops = mutableStateListOf(
-        GradientStop(newId("gs"), 0f, 0xFF34465C),
-        GradientStop(newId("gs"), 1f, 0xFF38594E),
-    )
+    val gradientStops = mutableStateListOf(GradientStop(newId("gs"), 0f, 0xFF34465C), GradientStop(newId("gs"), 1f, 0xFF38594E))
     var selectedGradientStop by mutableIntStateOf(0)
-
-    // Pattern
     var selectedPatternId by mutableStateOf<String?>(null)
 
-    // Palettes
     val globalPalettes = mutableStateListOf<Palette>()
     val projectPalettes = mutableStateListOf<Palette>()
     var activePaletteId by mutableStateOf<String?>(null)
+    val swatches = mutableStateListOf<SwatchCollection>()
+    val colorHistory = mutableStateListOf<Long>()
 
-    // Layers / frames
     var activeLayerId by mutableStateOf(project.layers.firstOrNull()?.id)
     var currentFrameIndex by mutableIntStateOf(0)
     var isPlaying by mutableStateOf(false)
@@ -63,12 +53,10 @@ class EditorState(
     var onionAfter by mutableIntStateOf(1)
     var onionOpacity by mutableFloatStateOf(0.35f)
 
-    // Bucket
     var bucketTolerance by mutableIntStateOf(24)
     var bucketGapClosing by mutableIntStateOf(1)
     var bucketExpand by mutableIntStateOf(0)
 
-    // View/canvas commands
     var canUndo by mutableStateOf(false)
     var canRedo by mutableStateOf(false)
     var undoTick by mutableIntStateOf(0)
@@ -78,7 +66,6 @@ class EditorState(
     var redoTickConsumed by mutableIntStateOf(0)
     var clearTickConsumed by mutableIntStateOf(0)
 
-    // Export
     var exportFormat by mutableStateOf("GIF")
     var exportFps by mutableIntStateOf(project.fps)
     var exportLoop by mutableStateOf(true)
@@ -86,32 +73,28 @@ class EditorState(
     var exportBusy by mutableStateOf(false)
     var exportMessage by mutableStateOf<String?>(null)
 
-    fun selectBrush(preset: BrushPreset) {
-        brushPreset = preset
-        brushSettings = preset.settings
-        tool = Tool.BRUSH
-    }
+    var dirty by mutableStateOf(false)
+    var lastSavedAt by mutableLongStateOf(0L)
+    var statusMessage by mutableStateOf<String?>(null)
 
+    fun selectBrush(preset: BrushPreset) { brushPreset = preset; brushSettings = preset.settings; tool = Tool.BRUSH }
     fun pickColor(color: Long) {
         activeColor = color
-        recentColors.remove(color)
-        recentColors.add(0, color)
-        if (recentColors.size > 24) recentColors.removeAt(recentColors.lastIndex)
+        recentColors.remove(color); recentColors.add(0, color); if (recentColors.size > 24) recentColors.removeAt(recentColors.lastIndex)
+        colorHistory.remove(color); colorHistory.add(0, color); if (colorHistory.size > 48) colorHistory.removeAt(colorHistory.lastIndex)
     }
-
-    fun activeLayer(): Layer? = project.layers.firstOrNull { it.id == activeLayerId }
-        ?: project.layers.lastOrNull()?.also { activeLayerId = it.id }
-
-    fun ensureBaseFrame() {
-        if (project.frames.isEmpty()) {
-            val layerIds = project.layers.map { it.id }
-            project.frames.add(Frame(id = newId("f"), index = 0, layerIds = layerIds.toMutableList()))
-        }
-        if (project.layers.isEmpty()) {
-            val l = Layer(id = newId("l"), name = "Camada 1")
-            project.layers.add(l)
-            project.frames.forEach { it.layerIds.toMutableList().let { ids -> } }
-            activeLayerId = l.id
-        }
+    fun activeLayer(): Layer? = project.layers.firstOrNull { it.id == activeLayerId } ?: project.layers.lastOrNull()?.also { activeLayerId = it.id }
+    fun markDirty() { dirty = true; project.modifiedAt = System.currentTimeMillis() }
+    fun markSaved() { dirty = false; lastSavedAt = System.currentTimeMillis() }
+    fun loadProject(p: Project) {
+        project = p
+        activeLayerId = p.layers.firstOrNull()?.id
+        currentFrameIndex = 0
+        isPlaying = false
+        canUndo = false; canRedo = false
+        undoTick = 0; redoTick = 0; clearTick = 0
+        undoTickConsumed = 0; redoTickConsumed = 0; clearTickConsumed = 0
+        dirty = false
+        statusMessage = null
     }
 }
