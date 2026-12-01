@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/brush/brush_def.dart';
 import '../core/brush/brush_engine.dart';
 import '../core/brush/tool_state.dart';
+import 'eraser_icon.dart';
 import 'theme.dart';
 
 const _cats = ['Lápis', 'Tinta', 'Pintura', 'Efeitos', 'Borrachas', 'Meus'];
@@ -11,7 +12,6 @@ const _neonColors = [
 ];
 
 IconData brushIcon(BrushDef brush) {
-  if (brush.erase) return Icons.ink_eraser_outlined;
   return switch (brush.id) {
     'pencil' => Icons.edit,
     'mech' => Icons.edit_outlined,
@@ -32,6 +32,11 @@ IconData brushIcon(BrushDef brush) {
     _ => Icons.brush_outlined,
   };
 }
+
+Widget brushGlyph(BrushDef brush, {required Color color, double size = 20}) =>
+    brush.erase
+        ? EraserIcon(size: size, color: color)
+        : Icon(brushIcon(brush), color: color, size: size);
 
 void showBrushPanel(BuildContext context, ToolState t) => showAppBottomSheet(
     context: context, isScrollControlled: true, builder: (_) => _Panel(t));
@@ -191,15 +196,15 @@ class _PanelState extends State<_Panel> {
               Positioned.fill(
                   child: e.erase
                       ? Center(
-                          child: Icon(brushIcon(e), color: P.text, size: 32),
+                          child: brushGlyph(e, color: P.text, size: 32),
                         )
                       : CustomPaint(painter: _Prev(e, t.color, t.color2))),
               if (!e.erase)
                 Positioned(
                   top: 5,
                   left: 7,
-                  child: Icon(
-                    brushIcon(e),
+                  child: brushGlyph(
+                    e,
                     size: 17,
                     color: const Color(0xFF30343B).withOpacity(.78),
                   ),

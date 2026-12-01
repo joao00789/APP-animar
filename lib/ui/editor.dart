@@ -12,6 +12,7 @@ import 'guides_panel.dart';
 import 'timeline.dart';
 import 'palette_panel.dart';
 import 'canvas_view.dart';
+import 'eraser_icon.dart';
 import 'layers_panel.dart';
 import 'theme_panel.dart';
 import 'canvas_settings_panel.dart';
@@ -75,12 +76,13 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
     super.dispose();
   }
 
-  Widget _btn(IconData i, VoidCallback? f, {bool on = false, String? tip}) =>
+  Widget _btn(IconData i, VoidCallback? f,
+          {bool on = false, String? tip, Widget? customIcon}) =>
       IconButton(
           visualDensity: VisualDensity.compact,
           tooltip: tip,
           onPressed: f,
-          icon: Icon(i, size: 20),
+          icon: customIcon ?? Icon(i, size: 20),
           style: IconButton.styleFrom(
               backgroundColor:
                   on ? P.violet.withOpacity(.2) : Colors.transparent,
@@ -267,19 +269,23 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
                     borderRadius: BorderRadius.circular(12)),
               ),
               onPressed: () => showBrushPanel(context, tools),
-              icon: Icon(
-                b.erase ? Icons.ink_eraser_outlined : brushIcon(b),
-                color: P.violet,
-                size: 19,
-              ),
+              icon: brushGlyph(b, color: P.violet, size: 19),
               label: Text(b.name,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.w600)),
             ),
           ),
           const SizedBox(width: 6),
-          _btn(Icons.ink_eraser_outlined, _toggleEraser,
-              on: b.erase, tip: 'Borracha'),
+          _btn(
+            Icons.brush,
+            _toggleEraser,
+            on: b.erase,
+            tip: 'Borracha',
+            customIcon: EraserIcon(
+              size: 20,
+              color: b.erase ? P.accent : P.text,
+            ),
+          ),
           _btn(Icons.tune_rounded,
               () => setState(() => showSliders = !showSliders),
               on: showSliders,
