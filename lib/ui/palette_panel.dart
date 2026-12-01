@@ -122,7 +122,7 @@ class _PalState extends State<_Pal> {
       }
     } finally {
       image?.dispose();
-      await codec?.dispose();
+      codec?.dispose();
     }
   }
 
@@ -347,10 +347,11 @@ class _GradientTabState extends State<_GradientTab> {
 
   void _removeStop() {
     final stops = widget.tools.grad.stops;
-    if (stops.length <= 2 || selected == null) return;
-    final index = stops.indexOf(selected);
+    final stop = selected;
+    if (stops.length <= 2 || stop == null) return;
+    final index = stops.indexOf(stop);
     final replacement = stops[index == 0 ? 1 : index - 1];
-    widget.tools.set(() => stops.remove(selected));
+    widget.tools.set(() => stops.remove(stop));
     setState(() => selected = replacement);
   }
 
