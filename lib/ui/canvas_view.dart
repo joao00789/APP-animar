@@ -19,9 +19,11 @@ class CanvasView extends StatefulWidget {
 }
 
 class _CanvasViewState extends State<CanvasView> {
+  static const _rulerSize = 22.0;
   Matrix4 _m = Matrix4.identity();
   Size _sz = Size.zero;
   bool _init = false, _gesture = false;
+  late bool _lastRulers;
   final _ptrs = <int, Offset>{};
   List<LiveStroke> _live = [];
   Offset? _tap;
@@ -30,21 +32,40 @@ class _CanvasViewState extends State<CanvasView> {
   @override
   void initState() {
     super.initState();
+    _lastRulers = widget.tools.rulers;
     widget.fit.addListener(_fit);
+    widget.tools.addListener(_toolsChanged);
   }
 
   @override
   void dispose() {
     widget.fit.removeListener(_fit);
+    widget.tools.removeListener(_toolsChanged);
     super.dispose();
+  }
+
+  void _toolsChanged() {
+    final rulers = widget.tools.rulers;
+    if (rulers == _lastRulers) return;
+    final offset = rulers ? _rulerSize / 2 : -_rulerSize / 2;
+    _lastRulers = rulers;
+    setState(() {
+      _m = Matrix4.translationValues(offset, offset, 0)..multiply(_m);
+    });
   }
 
   void _fit() {
     if (_sz.isEmpty) return;
     final d = widget.doc;
-    final s = math.min(_sz.width / d.w, _sz.height / d.h) * .92;
+    final inset = widget.tools.rulers ? _rulerSize : 0.0;
+    final availableWidth = math.max(_sz.width - inset, 1.0).toDouble();
+    final availableHeight = math.max(_sz.height - inset, 1.0).toDouble();
+    final s = math.min(availableWidth / d.w, availableHeight / d.h) * .92;
     setState(() => _m = Matrix4.identity()
-      ..translate((_sz.width - d.w * s) / 2, (_sz.height - d.h * s) / 2)
+      ..translate(
+        inset + (availableWidth - d.w * s) / 2,
+        inset + (availableHeight - d.h * s) / 2,
+      )
       ..scale(s));
   }
 
@@ -72,6 +93,11 @@ class _CanvasViewState extends State<CanvasView> {
 
   void _down(PointerDownEvent e) {
     if (widget.doc.playing) return;
+    if (widget.tools.rulers &&
+        (e.localPosition.dx < _rulerSize ||
+            e.localPosition.dy < _rulerSize)) {
+      return;
+    }
     _ptrs[e.pointer] = e.localPosition;
     final t = widget.tools;
     if (_ptrs.length == 1 && !_gesture && t.mode != Mode.draw) {
@@ -221,6 +247,14 @@ class _CanvasPainter extends CustomPainter {
   @override
   void paint(Canvas c, Size size) {
     c.save();
+    if (t.rulers) {
+      c.clipRect(Rect.fromLTWH(
+        _CanvasViewState._rulerSize,
+        _CanvasViewState._rulerSize,
+        math.max(0.0, size.width - _CanvasViewState._rulerSize).toDouble(),
+        math.max(0.0, size.height - _CanvasViewState._rulerSize).toDouble(),
+      ));
+    }
     c.transform(m().storage);
     final w = d.w.toDouble(), h = d.h.toDouble(), sc = m().getMaxScaleOnAxis();
     c.drawRect(Rect.fromLTWH(0, 4, w, h), Paint()..color = Colors.black45..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8));
@@ -248,11 +282,11 @@ class _CanvasPainter extends CustomPainter {
     final tx = m.getTranslation().x;
     final ty = m.getTranslation().y;
     const rw = 22.0;
-    c.drawRect(Rect.fromLTWH(0, 0, size.width, rw), Paint()..color = P.graphite.withOpacity(.92));
-    c.drawRect(Rect.fromLTWH(0, 0, rw, size.height), Paint()..color = P.graphite.withOpacity(.92));
+    c.drawRect(Rect.fromLTWH(rw, 0, size.width - rw, rw), Paint()..color = P.graphite.withOpacity(.96));
+    c.drawRect(Rect.fromLTWH(0, rw, rw, size.height - rw), Paint()..color = P.graphite.withOpacity(.96));
     final tp = Paint()..color = P.text.withOpacity(.7)..strokeWidth = 1;
     final textStyle = TextStyle(color: P.text.withOpacity(.75), fontSize: 9);
-    final startX = ((-tx / sc) / 50).floor() * 50.0;
+    final startX = (((rw - tx) / sc) / 50).floor() * 50.0;
     for (double x = startX; x <= (-tx + size.width) / sc; x += 50) {
       final sx = tx + x * sc;
       if (sx < rw) continue;
@@ -264,7 +298,7 @@ class _CanvasPainter extends CustomPainter {
         if (mx > rw && mx < size.width) c.drawLine(Offset(mx, rw - 3), Offset(mx, rw), tp);
       }
     }
-    final startY = ((-ty / sc) / 50).floor() * 50.0;
+    final startY = (((rw - ty) / sc) / 50).floor() * 50.0;
     for (double y = startY; y <= (-ty + size.height) / sc; y += 50) {
       final sy = ty + y * sc;
       if (sy < rw) continue;

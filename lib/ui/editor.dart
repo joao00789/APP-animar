@@ -257,7 +257,10 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
               on: b.erase, tip: 'Borracha'),
           _btn(Icons.tune_rounded,
               () => setState(() => showSliders = !showSliders),
-              on: showSliders, tip: 'Ajustes do pincel'),
+              on: showSliders,
+              tip: tools.mode == Mode.fill
+                  ? 'Ajustes do balde'
+                  : 'Ajustes do pincel'),
           GestureDetector(
             onTap: _color,
             child: Tooltip(
@@ -286,8 +289,11 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
             _toolButton(
               Icons.format_color_fill,
               'Preencher',
-              () => tools.set(() => tools.mode =
-                  tools.mode == Mode.fill ? Mode.draw : Mode.fill),
+              () {
+                setState(() => showSliders = false);
+                tools.set(() => tools.mode =
+                    tools.mode == Mode.fill ? Mode.draw : Mode.fill);
+              },
               active: tools.mode == Mode.fill,
             ),
             _toolButton(
@@ -333,7 +339,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
             ),
           ]),
         ),
-        if (showSliders || tools.mode == Mode.fill) ...[
+        if (showSliders) ...[
           if (tools.mode == Mode.fill) ..._fillSliders() else ...[
             _slider('Tamanho ${b.size.round()}', b.size, 1, 150, (v) => b.size = v),
             _slider('Opacidade', b.opacity, .05, 1, (v) => b.opacity = v),

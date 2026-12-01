@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'ui/app_scope.dart';
 import 'ui/app_theme.dart';
 import 'ui/home.dart';
@@ -6,6 +7,8 @@ import 'ui/theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations(
+      const [DeviceOrientation.portraitUp]);
   final theme = AppThemeState();
   await theme.load();
   P.bind(theme);
