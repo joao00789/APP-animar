@@ -31,18 +31,17 @@ for path in [Path('android/build.gradle.kts'), Path('android/build.gradle')]:
     block_kts = """
 
 subprojects {
-    tasks.matching { it.name.contains("lintVital") || (it.name.contains("lint") && it.name.contains("Release") && it.name.startsWith("lintVital")) }.configureEach {
-        enabled = false
-    }
-    afterEvaluate {
-        tasks.matching { it.name.startsWith("lintVital") }.configureEach { enabled = false }
+    tasks.configureEach {
+        if (name.startsWith("lintVital")) {
+            enabled = false
+        }
     }
 }
 """
     block_groovy = """
 
 subprojects {
-    tasks.whenTaskAdded { task ->
+    tasks.configureEach { task ->
         if (task.name.startsWith("lintVital")) {
             task.enabled = false
         }
