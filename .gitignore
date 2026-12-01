@@ -1,6 +1,11 @@
+.gradle/
 build/
-.dart_tool/
-android/
-.flutter-plugins*
-.packages
-*.iml
+local.properties
+*.apk
+*.aab
+.cxx/
+captures/
+.idea/
+.DS_Store
+docs/referencias/ocr/
+docs/referencias/contato.jpg

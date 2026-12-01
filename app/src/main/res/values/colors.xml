@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="atelie_background">#FF1B1E23</color>
+    <color name="atelie_surface">#FF252A31</color>
+    <color name="atelie_surface_alt">#FF30343B</color>
+    <color name="atelie_blue">#FF34465C</color>
+    <color name="atelie_green">#FF38594E</color>
+    <color name="atelie_wine">#FF704C5A</color>
+    <color name="atelie_purple">#FF55466F</color>
+    <color name="atelie_text">#FFE8EBEF</color>
+</resources>
