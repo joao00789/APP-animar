@@ -6,7 +6,6 @@ import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:image_picker/image_picker.dart';
 import '../core/brush/tool_state.dart';
 import '../core/color/harmony.dart';
-import '../core/fill/gradient_model.dart';
 import '../core/palette/palette_state.dart';
 import 'color_wheel.dart';
 import 'theme.dart';

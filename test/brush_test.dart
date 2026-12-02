@@ -39,7 +39,7 @@ void main() {
     expect(a.size, isNot(99));
   });
 
-  test('traço uniforme evita acúmulo de alpha entre carimbos', () {
+  test('traço uniforme evita acúmulo de alpha entre carimbos', () async {
     Future<int> renderCenterAlpha(bool accumulate) async {
       final brush = BrushDef(
         id: 'test',
