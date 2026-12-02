@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import '../core/engine/document.dart';
 import '../core/export/exporter.dart';
+import 'studio_slider.dart';
 import 'theme.dart';
 
 void showExportPanel(BuildContext context, Document d) => showModalBottomSheet(
@@ -45,15 +46,28 @@ class _ExportState extends State<_Export> {
           for (final e in names.entries)
             ChoiceChip(label: Text(e.value), selected: o.fmt == e.key, selectedColor: P.violet, onSelected: busy ? null : (_) => setState(() => o.fmt = e.key)),
         ]),
-        Row(children: [
-          SizedBox(width: 120, child: Text('Resolução $w×$h', style: const TextStyle(fontSize: 13))),
-          Expanded(child: Slider(value: o.scale, min: .25, max: 1, divisions: 15, onChanged: busy ? null : (v) => setState(() => o.scale = v))),
-        ]),
+        StudioSlider(
+          label: 'Resolução',
+          value: o.scale,
+          min: .25,
+          max: 1,
+          divisions: 15,
+          valueText: '${w}×$h',
+          compact: true,
+          icon: Icons.high_quality_outlined,
+          onChanged: busy ? null : (v) => setState(() => o.scale = v),
+        ),
         if (o.fmt == Fmt.mp4)
-          Row(children: [
-            const SizedBox(width: 120, child: Text('Qualidade', style: TextStyle(fontSize: 13))),
-            Expanded(child: Slider(value: o.quality, min: .2, max: 1, onChanged: busy ? null : (v) => setState(() => o.quality = v))),
-          ]),
+          StudioSlider(
+            label: 'Qualidade',
+            value: o.quality,
+            min: .2,
+            max: 1,
+            valueText: '${(o.quality * 100).round()}%',
+            compact: true,
+            icon: Icons.tune,
+            onChanged: busy ? null : (v) => setState(() => o.quality = v),
+          ),
         if (o.fmt != Fmt.mp4)
           SwitchListTile(dense: true, title: const Text('Fundo transparente'), value: o.transparent, onChanged: busy ? null : (v) => setState(() => o.transparent = v)),
         if (o.fmt == Fmt.gif)

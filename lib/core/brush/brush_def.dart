@@ -4,7 +4,7 @@ enum Style { hard, soft, grain, watercolor, bristle, pixel, smudge, neon }
 class BrushDef {
   String id, name, cat;
   Style style;
-  bool erase, custom;
+  bool erase, custom, accumulate;
   double size, opacity, flow, smooth, hardness, spacing, texture, rotation,
       pressSize, pressFlow, strength, glow, halo, density;
 
@@ -15,6 +15,7 @@ class BrushDef {
     required this.style,
     this.erase = false,
     this.custom = false,
+    this.accumulate = false,
     this.size = 8,
     this.opacity = 1,
     this.flow = 1,
@@ -33,7 +34,8 @@ class BrushDef {
 
   Map<String, dynamic> toJson() => {
         'id': id, 'name': name, 'cat': cat, 'style': style.name,
-        'erase': erase, 'custom': custom, 'size': size, 'opacity': opacity,
+        'erase': erase, 'custom': custom, 'accumulate': accumulate,
+        'size': size, 'opacity': opacity,
         'flow': flow, 'smooth': smooth, 'hardness': hardness,
         'spacing': spacing, 'texture': texture, 'rotation': rotation,
         'pressSize': pressSize, 'pressFlow': pressFlow, 'strength': strength,
@@ -50,6 +52,7 @@ class BrushDef {
           orElse: () => Style.hard),
       erase: j['erase'] == true,
       custom: j['custom'] == true,
+      accumulate: j['accumulate'] == true,
       size: d('size', 8), opacity: d('opacity', 1), flow: d('flow', 1),
       smooth: d('smooth', .3), hardness: d('hardness', 1),
       spacing: d('spacing', .1), texture: d('texture', 0),
@@ -67,8 +70,15 @@ BrushDef _b(String id, String name, String cat, Style st,
         double flow = 1, double smooth = .3, double hardness = 1,
         double spacing = .1, double texture = 0, double pressSize = .5,
         double pressFlow = 0, double strength = 1, double rotation = 0,
-        double glow = .8, double halo = .8, double density = 1}) =>
-    BrushDef(id: id, name: name, cat: cat, style: st, erase: erase, size: size,
+        double glow = .8, double halo = .8, double density = 1,
+        bool? accumulate}) =>
+    BrushDef(id: id, name: name, cat: cat, style: st, erase: erase,
+        accumulate: accumulate ??
+            (st == Style.soft ||
+                st == Style.grain ||
+                st == Style.watercolor ||
+                st == Style.bristle),
+        size: size,
         opacity: opacity, flow: flow, smooth: smooth, hardness: hardness,
         spacing: spacing, texture: texture, pressSize: pressSize,
         pressFlow: pressFlow, strength: strength, rotation: rotation,

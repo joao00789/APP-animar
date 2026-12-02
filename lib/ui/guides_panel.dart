@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/brush/tool_state.dart';
 import '../core/engine/document.dart';
 import '../core/engine/symmetry.dart';
+import 'studio_slider.dart';
 import 'canvas_settings_panel.dart';
 import 'theme.dart';
 
@@ -31,7 +32,17 @@ void showGuidesPanel(BuildContext context, ToolState t, Document doc, bool focus
             ]),
             SwitchListTile(dense: true, title: const Text('Réguas (topo e lateral)'), value: t.rulers, onChanged: (v) => t.set(() => t.rulers = v)),
             SwitchListTile(dense: true, title: Text('Grade/malha (${t.gridSize.round()} px)'), value: t.grid, onChanged: (v) => t.set(() => t.grid = v)),
-            if (t.grid) Slider(value: t.gridSize, min: 16, max: 256, divisions: 15, onChanged: (v) => t.set(() => t.gridSize = v)),
+            if (t.grid)
+              StudioSlider(
+                label: 'Espaçamento da grade',
+                value: t.gridSize,
+                min: 16,
+                max: 256,
+                divisions: 15,
+                compact: true,
+                icon: Icons.grid_on,
+                onChanged: (v) => t.set(() => t.gridSize = v),
+              ),
             SwitchListTile(dense: true, title: const Text('Travar rotação da tela'), value: t.lockRot, onChanged: (v) => t.set(() => t.lockRot = v)),
             SwitchListTile(dense: true, title: const Text('Modo foco (esconde painéis)'), value: f, onChanged: (v) { set(() => f = v); onFocus(v); }),
             const SizedBox(height:8),

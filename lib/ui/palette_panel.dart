@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +10,7 @@ import '../core/fill/gradient_model.dart';
 import '../core/palette/palette_state.dart';
 import 'color_wheel.dart';
 import 'theme.dart';
+import 'studio_slider.dart';
 
 void showPalettePanel(BuildContext c, ToolState t, PaletteState p) =>
     showModalBottomSheet(
@@ -320,21 +322,27 @@ class _GradientTab extends StatelessWidget {
         ),
       ]),
       for (var i=0;i<g.stops.length;i++)
-        Row(children:[
-          SizedBox(width:72, child: Text('Ponto ${i+1}')),
-          Expanded(child: Slider(
-            value:g.stops[i].pos,
-            min:0,
-            max:1,
-            onChanged:(v)=>tools.set(()=>g.setStopPosition(i,v)),
-          )),
-          SizedBox(
-            width:48,
-            child: Text('${(g.stops[i].pos*100).round()}%',
-                textAlign:TextAlign.end),
-          ),
-        ]),
-      Row(children:[const SizedBox(width:100,child:Text('Ângulo')), Expanded(child: Slider(value:g.angle, min:0, max:6.283, onChanged:(v)=>tools.set(()=>g.angle=v)))]),
+      for (var i=0;i<g.stops.length;i++)
+        StudioSlider(
+        label: 'Ponto ${i+1}',
+        value: g.stops[i].pos,
+        min: 0,
+        max: 1,
+        valueText: '${(g.stops[i].pos*100).round()}%',
+        compact: true,
+        icon: Icons.circle,
+        onChanged: (v)=>tools.set(()=>g.setStopPosition(i,v)),
+        ),
+      StudioSlider(
+        label: 'Ângulo',
+        value: g.angle,
+        min: 0,
+        max: 6.283,
+        valueText: '${(g.angle * 180 / math.pi).round()}°',
+        compact: true,
+        icon: Icons.rotate_right,
+        onChanged: (v)=>tools.set(()=>g.angle=v),
+      ),
       Container(
         height:56,
         decoration: BoxDecoration(
@@ -367,7 +375,15 @@ class _PatternTab extends StatelessWidget {
       SwitchListTile(dense:true, title: Text('Usar padrão no balde'), value: tools.fill.pattern!='none', onChanged:(v)=>tools.set(()=>tools.fill.pattern=v?'dots':'none')),
       Wrap(spacing:8, runSpacing:8, children:[for(final p in pats.where((x)=>x!='none')) ChoiceChip(label: Text(names[p]!), selected: tools.fill.pattern==p, selectedColor:P.violet, onSelected: (_)=>tools.set((){tools.fill.pattern=p;}))]),
       const SizedBox(height:8),
-      Row(children:[const SizedBox(width:100,child:Text('Escala')), Expanded(child: Slider(value: tools.fill.patternScale, min:6, max:64, onChanged:(v)=>tools.set(()=>tools.fill.patternScale=v)))]),
+      StudioSlider(
+        label: 'Escala do padrão',
+        value: tools.fill.patternScale,
+        min: 6,
+        max: 64,
+        compact: true,
+        icon: Icons.texture,
+        onChanged: (v)=>tools.set(()=>tools.fill.patternScale=v),
+      ),
       Container(height:56, decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: P.graphite), child: Center(child: Text(tools.fill.pattern=='none'?'Selecione um padrão':'Padrão: ${names[tools.fill.pattern]??tools.fill.pattern}', style: TextStyle(color:P.slate)))),
     ]);
   });

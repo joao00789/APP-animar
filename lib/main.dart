@@ -7,12 +7,16 @@ import 'ui/theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SystemChrome.setPreferredOrientations(const [
-    DeviceOrientation.landscapeLeft,
-    DeviceOrientation.landscapeRight,
-  ]);
   final theme = AppThemeState();
   await theme.load();
+  await SystemChrome.setPreferredOrientations(
+    theme.orientation == 'landscape'
+        ? const [
+            DeviceOrientation.landscapeLeft,
+            DeviceOrientation.landscapeRight,
+          ]
+        : const [DeviceOrientation.portraitUp],
+  );
   P.bind(theme);
   runApp(App(theme: theme));
 }
@@ -29,6 +33,22 @@ class App extends StatelessWidget {
             debugShowCheckedModeBanner: false,
             title: 'Studio Anim',
             theme: buildTheme(theme),
+            builder: (context, child) => DecoratedBox(
+              decoration: BoxDecoration(
+                color: theme.current.gradient ? null : theme.current.bgC,
+                gradient: theme.current.gradient
+                    ? LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color(theme.current.gradA),
+                          Color(theme.current.gradB),
+                        ],
+                      )
+                    : null,
+              ),
+              child: child ?? const SizedBox.shrink(),
+            ),
             home: const HomeScreen(),
           ),
         ),

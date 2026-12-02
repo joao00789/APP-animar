@@ -24,10 +24,10 @@ projetos (.sanim), export GIF/MP4/PNG. NADA de botão decorativo: tudo funcional
 ## Status dos marcos
 - [x] M1 motor raster, gestos, pressão, estabilização, undo/redo, camadas (visível/bloqueio/opacidade/blend/duplicar/excluir/reordenar), novo desenho
 - [x] M2 16 pincéis data-driven (JSON), 4 borrachas, painel de pincéis, pincel neon por render (glow)
-- [~] M3 PARCIAL: feito = balde (tolerância, gap closing, expandir/contrair, todas camadas, sólido/gradiente 2 cores), conta-gotas, Palette Studio (criar/renomear/duplicar/excluir, editar, mover, copiar HEX, grade/lista, harmonias, recentes, import/export por JSON na área de transferência). FALTA = Gradient Editor completo (stops, radial, alpha), Pattern packs, extração de cores de imagem, reorder por arrastar, paletas por projeto (depende M5), Color Wheel próprio, undo de balde ok
+- [~] M3 PARCIAL: feito = balde (tolerância, gap closing, expandir/contrair, todas camadas, sólido/gradiente 2 cores), conta-gotas, Palette Studio (criar/renomear/duplicar/excluir, editar, mover, copiar HEX, grade/lista, harmonias, recentes, import/export por JSON na área de transferência), editor de gradiente com stops, posição, alpha, preview linear/radial. FALTA = Pattern packs, extração de cores de imagem, reorder por arrastar, paletas por projeto (depende M5), Color Wheel próprio, undo de balde ok
 - [x] M4 frames (imagem por camada por quadro), timeline com miniaturas e reordenar (segurar e arrastar), onion skin configurável, play/pausa/loop/velocidade/FPS/duração por quadro, copiar/colar/duplicar/excluir. FALTA: seleção múltipla, intervalos.
 - [x] M5 projetos (pasta .sanim: manifest.json+.bak, PNG por camada/quadro, thumb), autosave 3s + ao pausar + ao voltar, home com miniaturas, renomear/duplicar/excluir/pastas; export GIF (LZW próprio, paleta fixa 252 cores), PNG, MP4 (Kotlin MediaCodec em android_overlay/). FALTA: paletas por projeto, dither/otimização do GIF.
-- [~] M6 PARCIAL: feito = simetria (vertical/horizontal/quadrantes), régua (linha reta), grade, travar rotação, modo foco, mesclar camada, limite de histórico por memória. FALTA = grupos de camadas, cache incremental de traço e shaders (desempenho real), dispose de imagens do histórico, tiles, seleção múltipla de quadros, paletas por projeto, M3 restante (gradient editor, patterns, extração de cor).
+- [~] M6 PARCIAL: feito = simetria (vertical/horizontal/quadrantes), régua (linha reta), grade, travar rotação, modo foco, mesclar camada, limite de histórico por memória. FALTA = grupos de camadas, cache incremental de traço e shaders (desempenho real), dispose de imagens do histórico, tiles, seleção múltipla de quadros, paletas por projeto, M3 restante (patterns, extração de cor).
 
 ## Limitações conhecidas / dívidas
 - Histórico guarda ui.Image inteira por traço (memória alta em telas grandes) -> migrar para tiles/diff no M6.
@@ -68,6 +68,9 @@ projetos (.sanim), export GIF/MP4/PNG. NADA de botão decorativo: tudo funcional
 - Gradiente: pontos ordenados, posição ajustável, interpolação de cor, serialização e preview linear/radial.
 - Correção crítica: autosave do editor agora chama ProjectStore.save em vez de chamar a si próprio recursivamente.
 - Correção: duplicação de paleta preserva o escopo global ou vinculado ao projeto.
-- UI: orientação horizontal forçada, editor com barra lateral de ferramentas e inspetor compacto para o canvas.
+- UI: orientação vertical padrão com escolha persistente entre vertical/horizontal, editor com barra lateral de ferramentas e inspetor compacto para o canvas.
 - Marca e animação: logo integrada à tela inicial; casca de cebola agora tem cores configuráveis e presets de quadro anterior/posterior.
 - Pincéis: adicionados presets de arco elétrico, aura mágica e pulso de energia; pontos de entrada subpixel muito próximos são descartados antes de compor o traço.
+- Polimento: sliders animados com valores contextualizados, temas com prévia e fundos em gradiente, escolha de resolução com prévia proporcional animada, ícones por ferramenta e renomear camadas por toque longo.
+- Pintura: pincel tem opção de acúmulo de fluxo entre carimbos; modo uniforme usa composição da opacidade no traço. Ícone e nome do app são aplicados no APK pelo workflow Flutter.
+- Limitações: seleção/transformação, grupos/máscaras avançadas, timeline por camada/keyframes, áudio, Brush Studio completo, importação PSD/vídeo e otimização por tiles/cache ainda não estão implementados.

@@ -3,12 +3,43 @@ import 'package:flutter/material.dart';
 import '../core/brush/brush_def.dart';
 import '../core/brush/brush_engine.dart';
 import '../core/brush/tool_state.dart';
+import 'studio_slider.dart';
 import 'theme.dart';
 
 const _cats = ['Lápis', 'Tinta', 'Pintura', 'Efeitos', 'Borrachas', 'Meus'];
 const _neonColors = [
   0xFF00E5FF, 0xFFFF2D95, 0xFF9BFF3D, 0xFFFF8A1F, 0xFF8A4DFF, 0xFFFF2D2D
 ];
+
+IconData toolIconForBrush(BrushDef brush) {
+  if (brush.erase) {
+    return switch (brush.id) {
+      'soft_eraser' => Icons.blur_on,
+      'sketch_eraser' => Icons.brush_outlined,
+      'precision' => Icons.draw_outlined,
+      _ => Icons.auto_fix_normal,
+    };
+  }
+  return switch (brush.style) {
+    Style.hard => Icons.edit_outlined,
+    Style.soft => Icons.blur_on,
+    Style.grain => Icons.grain,
+    Style.watercolor => Icons.water_drop_outlined,
+    Style.bristle => Icons.brush_outlined,
+    Style.pixel => Icons.grid_on,
+    Style.neon => Icons.auto_awesome,
+    Style.smudge => Icons.blur_circular,
+  };
+}
+
+IconData _categoryIcon(String category) => switch (category) {
+      'Lápis' => Icons.edit_outlined,
+      'Tinta' => Icons.draw_outlined,
+      'Pintura' => Icons.brush_outlined,
+      'Efeitos' => Icons.auto_awesome,
+      'Borrachas' => Icons.auto_fix_normal,
+      _ => Icons.bookmark_border,
+    };
 
 void showBrushPanel(BuildContext context, ToolState t) => showModalBottomSheet(
     context: context, isScrollControlled: true, builder: (_) => _Panel(t));
@@ -24,15 +55,14 @@ class _PanelState extends State<_Panel> {
   late String cat = widget.t.brush.custom ? 'Meus' : widget.t.brush.cat;
 
   Widget _s(String label, double v, double min, double max, void Function(double) f) =>
-      Row(children: [
-        SizedBox(width: 104, child: Text(label, style: const TextStyle(fontSize: 13))),
-        Expanded(
-            child: Slider(
-                value: v.clamp(min, max),
-                min: min,
-                max: max,
-                onChanged: (x) => widget.t.set(() => f(x)))),
-      ]);
+      StudioSlider(
+        label: label,
+        value: v,
+        min: min,
+        max: max,
+        compact: true,
+        onChanged: (x) => widget.t.set(() => f(x)),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -59,6 +89,7 @@ class _PanelState extends State<_Panel> {
                       padding: const EdgeInsets.only(right: 8),
                       child: ChoiceChip(
                           label: Text(c),
+                          avatar: Icon(_categoryIcon(c), size: 16),
                           selected: cat == c,
                           selectedColor: P.violet,
                           onSelected: (_) => setState(() => cat = c)),
@@ -89,7 +120,7 @@ class _PanelState extends State<_Panel> {
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                   _s('Espessura', b.size, 1, 150, (v) => b.size = v),
                   _s('Opacidade', b.opacity, .05, 1, (v) => b.opacity = v),
-                  if (b.style != Style.neon && b.style != Style.smudge || b.style == Style.smudge)
+                  if (b.style != Style.neon)
                     _s('Fluxo', b.flow, .02, 1, (v) => b.flow = v),
                   _s('Suavização', b.smooth, 0, .95, (v) => b.smooth = v),
                   _s('Dureza', b.hardness, 0, 1, (v) => b.hardness = v),
@@ -99,6 +130,23 @@ class _PanelState extends State<_Panel> {
                   _s('Rotação', b.rotation, 0, math.pi, (v) => b.rotation = v),
                   _s('Pressão (tamanho)', b.pressSize, 0, 1, (v) => b.pressSize = v),
                   _s('Pressão (fluxo)', b.pressFlow, 0, 1, (v) => b.pressFlow = v),
+                  if (b.style != Style.neon && b.style != Style.smudge)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Tooltip(
+                        message: 'Desative para manter a opacidade constante dentro de cada traço.',
+                        child: FilterChip(
+                          avatar: Icon(
+                            b.accumulate ? Icons.opacity : Icons.opacity_outlined,
+                            size: 17,
+                          ),
+                          label: Text(b.accumulate ? 'Acúmulo de tinta' : 'Traço uniforme'),
+                          selected: b.accumulate,
+                          selectedColor: P.violet.withOpacity(.35),
+                          onSelected: (v) => t.set(() => b.accumulate = v),
+                        ),
+                      ),
+                    ),
                   if (b.erase) _s('Intensidade', b.strength, .05, 1, (v) => b.strength = v),
                   if (b.style == Style.neon) ...[
                     _s('Brilho', b.glow, 0, 1, (v) => b.glow = v),
@@ -152,9 +200,10 @@ class _PanelState extends State<_Panel> {
 
   Widget _tile(ToolState t, BrushDef e) => GestureDetector(
         onTap: () => t.select(e),
-        child: Container(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
           decoration: BoxDecoration(
-              color: e.erase ? P.slate : Colors.white,
+              color: e.erase ? P.graphite : const Color(0xFFF4F2EF),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                   color: t.brush.id == e.id ? P.accent : Colors.transparent, width: 2)),
@@ -163,8 +212,25 @@ class _PanelState extends State<_Panel> {
             child: Stack(children: [
               Positioned.fill(
                   child: e.erase
-                      ? Icon(Icons.auto_fix_normal, color: P.text)
+                      ? Icon(toolIconForBrush(e), color: P.text, size: 34)
                       : CustomPaint(painter: _Prev(e, t.color, t.color2))),
+              Positioned(
+                right: 5,
+                top: 5,
+                child: Container(
+                  width: 23,
+                  height: 23,
+                  decoration: BoxDecoration(
+                    color: e.erase ? P.bg : Colors.white.withOpacity(.86),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    toolIconForBrush(e),
+                    size: 15,
+                    color: e.erase ? P.text : P.graphite,
+                  ),
+                ),
+              ),
               Positioned(
                   left: 6,
                   bottom: 4,

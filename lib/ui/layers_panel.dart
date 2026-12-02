@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/engine/document.dart';
+import 'studio_slider.dart';
 import 'theme.dart';
 
 void showLayersPanel(BuildContext context, Document doc) {
@@ -58,6 +59,7 @@ void showLayersPanel(BuildContext context, Document doc) {
                       doc.active = li;
                       doc.changed();
                     },
+                    onLongPress: () => _renameLayer(context, doc, l),
                     leading: Container(
                       width: 44,
                       height: 44,
@@ -70,12 +72,19 @@ void showLayersPanel(BuildContext context, Document doc) {
                     subtitle: sel
                         ? Row(children: [
                             Expanded(
-                                child: Slider(
-                                    value: l.opacity,
-                                    onChanged: (v) {
-                                      l.opacity = v;
-                                      doc.changed();
-                                    })),
+                              child: StudioSlider(
+                                label: 'Opacidade',
+                                value: l.opacity,
+                                min: 0,
+                                max: 1,
+                                valueText: '${(l.opacity * 100).round()}%',
+                                compact: true,
+                                onChanged: (v) {
+                                  l.opacity = v;
+                                  doc.changed();
+                                },
+                              ),
+                            ),
                             DropdownButton<BlendMode>(
                               value: l.blend,
                               underline: const SizedBox(),
@@ -118,4 +127,34 @@ void showLayersPanel(BuildContext context, Document doc) {
       },
     ),
   );
+}
+
+Future<void> _renameLayer(BuildContext context, Document doc, Layer layer) async {
+  final controller = TextEditingController(text: layer.name);
+  final name = await showDialog<String>(
+    context: context,
+    builder: (_) => AlertDialog(
+      title: const Text('Renomear camada'),
+      content: TextField(
+        controller: controller,
+        autofocus: true,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: const InputDecoration(labelText: 'Nome'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, controller.text.trim()),
+          child: const Text('Salvar'),
+        ),
+      ],
+    ),
+  );
+  controller.dispose();
+  if (name == null || name.isEmpty) return;
+  layer.name = name;
+  doc.changed();
 }

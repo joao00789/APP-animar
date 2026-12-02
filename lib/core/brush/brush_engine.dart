@@ -66,6 +66,7 @@ void _stamps(Canvas c, LiveStroke s, Color col) {
     final al = fl * (1 - d.texture * hh);
     final p = Paint()
       ..isAntiAlias = true
+      ..blendMode = d.accumulate ? BlendMode.srcOver : BlendMode.src
       ..color = _a(col, al);
     switch (d.style) {
       case Style.hard:

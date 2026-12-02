@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import '../core/engine/document.dart';
+import 'studio_slider.dart';
 import 'theme.dart';
 
 class Timeline extends StatelessWidget {
@@ -106,10 +107,17 @@ class Timeline extends StatelessWidget {
           listenable: doc,
           builder: (_, __) {
             final o = doc.onion;
-            Widget s(String t, double v, double mn, double mx, void Function(double) f, {int? div}) => Row(children: [
-                  SizedBox(width: 110, child: Text(t)),
-                  Expanded(child: Slider(value: v, min: mn, max: mx, divisions: div, onChanged: (x) { f(x); doc.changed(); })),
-                ]);
+            Widget s(String t, double v, double mn, double mx,
+                    void Function(double) f, {int? div}) =>
+                StudioSlider(
+                  label: t,
+                  value: v,
+                  min: mn,
+                  max: mx,
+                  divisions: div,
+                  compact: true,
+                  onChanged: (x) { f(x); doc.changed(); },
+                );
             return ConstrainedBox(
               constraints: BoxConstraints(
                   maxHeight: MediaQuery.of(ctx).size.height * .85),
@@ -211,8 +219,26 @@ class Timeline extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   const Text('Timing', style: TextStyle(fontWeight:FontWeight.w600)),
-                  Row(children: [SizedBox(width: 130, child: Text('FPS: ${doc.fps}')), Expanded(child: Slider(value: doc.fps.toDouble(), min: 1, max: 30, divisions: 29, onChanged: (v) { doc.fps = v.round(); doc.changed(); }))]),
-                  Row(children: [SizedBox(width: 130, child: Text('Hold quadro: ${doc.frames[doc.cur].hold}')), Expanded(child: Slider(value: doc.frames[doc.cur].hold.toDouble(), min: 1, max: 12, divisions: 11, onChanged: (v) { doc.frames[doc.cur].hold = v.round(); doc.changed(); }))]),
+                  StudioSlider(
+                    label: 'FPS',
+                    value: doc.fps.toDouble(),
+                    min: 1,
+                    max: 30,
+                    divisions: 29,
+                    compact: true,
+                    icon: Icons.speed,
+                    onChanged: (v) { doc.fps = v.round(); doc.changed(); },
+                  ),
+                  StudioSlider(
+                    label: 'Exposição do quadro',
+                    value: doc.frames[doc.cur].hold.toDouble(),
+                    min: 1,
+                    max: 12,
+                    divisions: 11,
+                    compact: true,
+                    icon: Icons.timelapse,
+                    onChanged: (v) { doc.frames[doc.cur].hold = v.round(); doc.changed(); },
+                  ),
                   Wrap(spacing: 8, children: [for (final v in [.5, 1.0, 2.0]) ChoiceChip(label: Text('${v}x'), selected: doc.speed == v, selectedColor: P.violet, onSelected: (_) { doc.speed = v; doc.changed(); })]),
                 ]),
               )));

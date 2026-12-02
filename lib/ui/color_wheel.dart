@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'studio_slider.dart';
 
 class ColorWheel extends StatelessWidget {
   final Color color;
@@ -41,10 +42,14 @@ class _SliderRow extends StatelessWidget {
   final String label; final double v, min, max; final ValueChanged<double> on;
   const _SliderRow(this.label, this.v, this.min, this.max, this.on);
   @override
-  Widget build(BuildContext context) => Row(children: [
-    SizedBox(width: 88, child: Text(label, style: const TextStyle(fontSize: 13))),
-    Expanded(child: Slider(value: v.clamp(min,max), min: min, max: max, onChanged: on)),
-  ]);
+  Widget build(BuildContext context) => StudioSlider(
+        label: label,
+        value: v,
+        min: min,
+        max: max,
+        compact: true,
+        onChanged: on,
+      );
 }
 
 class _WheelPainter extends CustomPainter {

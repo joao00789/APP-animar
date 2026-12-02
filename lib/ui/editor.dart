@@ -15,6 +15,7 @@ import 'canvas_view.dart';
 import 'layers_panel.dart';
 import 'theme_panel.dart';
 import 'canvas_settings_panel.dart';
+import 'studio_slider.dart';
 import 'theme.dart';
 
 class EditorScreen extends StatefulWidget {
@@ -135,7 +136,11 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
             children: [
               _btn(Icons.brush_outlined, () => showBrushPanel(context, tools),
                   tip: 'Pincéis'),
-              _btn(Icons.auto_fix_normal, _toggleEraser,
+              _btn(
+                  tools.brush.erase
+                      ? toolIconForBrush(tools.brush)
+                      : Icons.auto_fix_normal,
+                  _toggleEraser,
                   on: tools.brush.erase, tip: 'Borracha'),
               _btn(
                 Icons.format_color_fill,
@@ -373,15 +378,15 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
 
   Widget _slider(String label, double v, double min, double max,
           void Function(double) f) =>
-      Row(children: [
-        SizedBox(width: 96, child: Text(label, style: const TextStyle(fontSize: 13))),
-        Expanded(
-            child: Slider(
-                value: v.clamp(min, max),
-                min: min,
-                max: max,
-                onChanged: (x) => tools.set(() => f(x)))),
-      ]);
+      StudioSlider(
+        label: label,
+        value: v,
+        min: min,
+        max: max,
+        compact: true,
+        icon: label.startsWith('Tamanho') ? Icons.brush_outlined : null,
+        onChanged: (x) => tools.set(() => f(x)),
+      );
 
   Widget _dock() {
     final b = tools.brush;
@@ -400,7 +405,12 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
             ),
           ),
           const SizedBox(width: 6),
-          _btn(Icons.auto_fix_normal, _toggleEraser, on: b.erase, tip: 'Borracha'),
+          _btn(
+            b.erase ? toolIconForBrush(b) : Icons.auto_fix_normal,
+            _toggleEraser,
+            on: b.erase,
+            tip: 'Borracha',
+          ),
           _btn(Icons.tune, () => setState(() => showSliders = !showSliders), on: showSliders, tip: 'Ajustes'),
           GestureDetector(onTap: _color, child: AnimatedContainer(duration: const Duration(milliseconds:180), width: 36, height: 36, margin: const EdgeInsets.only(left: 4), decoration: BoxDecoration(color: tools.color, shape: BoxShape.circle, border: Border.all(color: P.text, width: 2)))),
         ]),
@@ -415,7 +425,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
         ])),
         if (showSliders || tools.mode == Mode.fill) ...[
           if (tools.mode == Mode.fill) ..._fillSliders() else ...[
-            _slider('Tamanho ${b.size.round()}', b.size, 1, 150, (v) => b.size = v),
+            _slider('Tamanho', b.size, 1, 150, (v) => b.size = v),
             _slider('Opacidade', b.opacity, .05, 1, (v) => b.opacity = v),
           ],
         ],

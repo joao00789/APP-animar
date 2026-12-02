@@ -25,6 +25,7 @@ jobs:
           rm -f test/widget_test.dart
           cp -r android_overlay/. android/
           python3 .github/scripts/patch_android_lint.py
+          python3 .github/scripts/patch_android_branding.py
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter test

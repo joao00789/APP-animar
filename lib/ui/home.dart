@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../core/engine/document.dart';
 import '../core/project/project_store.dart';
@@ -52,24 +53,46 @@ class _HomeState extends State<HomeScreen> {
       ('Story', 1080, 1350), ('4K Quadrado', 2048, 2048), ('A4 Retrato', 2480, 3508),
       ('Tela HD', 1280, 720), ('Tablet', 1600, 2560),
     ];
+    var previewPlaying = false;
     final ok = await showDialog<bool>(
         context: context,
-        builder: (_) => AlertDialog(
+        builder: (_) => StatefulBuilder(builder: (_, setPreview) => AlertDialog(
               title: Text('Novo projeto'),
               content: SingleChildScrollView(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   TextField(controller: nc, decoration: const InputDecoration(labelText: 'Nome')),
+                  const SizedBox(height: 10),
+                  _resolutionPreview(
+                    width: int.tryParse(wc.text) ?? 1080,
+                    height: int.tryParse(hc.text) ?? 1080,
+                    playing: previewPlaying,
+                    onToggle: () => setPreview(
+                        () => previewPlaying = !previewPlaying),
+                  ),
                   const SizedBox(height: 8),
                   Align(alignment: Alignment.centerLeft, child: Text('Presets de dimensão', style: TextStyle(color:P.slate))),
                   const SizedBox(height:6),
                   Wrap(spacing: 6, runSpacing:6, children: [
-                    for (final p in presets) ActionChip(label: Text('${p.$1} ${p.$2}×${p.$3}'), onPressed: () { wc.text = '${p.$2}'; hc.text = '${p.$3}'; }),
+                    for (final p in presets)
+                      ActionChip(
+                        avatar: Icon(
+                          p.$2 > p.$3
+                              ? Icons.stay_current_landscape
+                              : Icons.stay_current_portrait,
+                          size: 15,
+                        ),
+                        label: Text('${p.$1} ${p.$2}×${p.$3}'),
+                        onPressed: () => setPreview(() {
+                          wc.text = '${p.$2}';
+                          hc.text = '${p.$3}';
+                        }),
+                      ),
                   ]),
                   const SizedBox(height:8),
                   Row(children: [
-                    Expanded(child: TextField(controller: wc, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Largura'))),
+                    Expanded(child: TextField(controller: wc, keyboardType: TextInputType.number, onChanged: (_) => setPreview(() {}), decoration: const InputDecoration(labelText: 'Largura'))),
                     const SizedBox(width: 8),
-                    Expanded(child: TextField(controller: hc, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Altura'))),
+                    Expanded(child: TextField(controller: hc, keyboardType: TextInputType.number, onChanged: (_) => setPreview(() {}), decoration: const InputDecoration(labelText: 'Altura'))),
                     const SizedBox(width: 8),
                     Expanded(child: TextField(controller: fc, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'FPS'))),
                   ]),
@@ -79,7 +102,7 @@ class _HomeState extends State<HomeScreen> {
                 TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
                 FilledButton(style: FilledButton.styleFrom(backgroundColor: P.violet), onPressed: () => Navigator.pop(context, true), child: const Text('Criar')),
               ],
-            ));
+            )));
     if (ok != true || !mounted) return;
     final d = Document((int.tryParse(wc.text) ?? 1080).clamp(64, 4096), (int.tryParse(hc.text) ?? 1080).clamp(64, 4096),
         name: nc.text.trim().isEmpty ? 'Sem título' : nc.text.trim())
@@ -110,6 +133,107 @@ class _HomeState extends State<HomeScreen> {
     final d = DateTime.fromMillisecondsSinceEpoch(ms);
     String t(int n) => n.toString().padLeft(2, '0');
     return '${t(d.day)}/${t(d.month)} ${t(d.hour)}:${t(d.minute)}';
+  }
+
+  Widget _resolutionPreview({
+    required int width,
+    required int height,
+    required bool playing,
+    required VoidCallback onToggle,
+  }) =>
+      SizedBox(
+          height: 142,
+          child: LayoutBuilder(builder: (context, constraints) {
+            final safeWidth = width.clamp(64, 4096);
+            final safeHeight = height.clamp(64, 4096);
+            final ratio = (safeWidth / safeHeight).clamp(.35, 2.4).toDouble();
+            final canvasHeight =
+                math.min(98.0, constraints.maxHeight - 28).toDouble();
+            final canvasWidth =
+                math.min(constraints.maxWidth * .72, canvasHeight * ratio)
+                    .toDouble();
+            return Stack(alignment: Alignment.center, children: [
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: P.bg,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: P.slate.withOpacity(.25)),
+                  ),
+                ),
+              ),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 360),
+                curve: Curves.easeInOutCubic,
+                width: canvasWidth,
+                height: canvasHeight,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF2F0EC),
+                  borderRadius: BorderRadius.circular(5),
+                  border: Border.all(color: P.accent, width: 2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(.28),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Stack(children: [
+                  Positioned.fill(
+                    child: CustomPaint(painter: _PreviewGridPainter()),
+                  ),
+                  AnimatedAlign(
+                    duration: const Duration(milliseconds: 520),
+                    curve: Curves.easeInOut,
+                    alignment: playing
+                        ? const Alignment(.45, -.25)
+                        : const Alignment(-.45, .25),
+                    child: Container(
+                      width: math.max(7.0, canvasWidth * .08).toDouble(),
+                      height: math.max(7.0, canvasWidth * .08).toDouble(),
+                      decoration: BoxDecoration(
+                        color: P.accent,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: P.accent.withOpacity(.45),
+                            blurRadius: playing ? 10 : 4,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ]),
+              ),
+              Positioned(
+                left: 10,
+                top: 8,
+                child: Text(
+                  '${safeWidth}×$safeHeight px',
+                  style: TextStyle(color: P.text, fontSize: 11),
+                ),
+              ),
+              Positioned(
+                right: 6,
+                bottom: 3,
+                child: IconButton(
+                  tooltip: playing ? 'Pausar prévia' : 'Reproduzir prévia',
+                  onPressed: onToggle,
+                  icon: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 180),
+                    child: Icon(
+                      playing ? Icons.pause_circle : Icons.play_circle,
+                      key: ValueKey(playing),
+                      color: P.accent,
+                      size: 27,
+                    ),
+                  ),
+                ),
+              ),
+            ]);
+          }),
+        );
   }
 
   @override
@@ -184,4 +308,22 @@ class _HomeState extends State<HomeScreen> {
       ),
     );
   }
+}
+
+class _PreviewGridPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0x16000000)
+      ..strokeWidth = 1;
+    for (var x = 12.0; x < size.width; x += 16) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    }
+    for (var y = 12.0; y < size.height; y += 16) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PreviewGridPainter oldDelegate) => false;
 }
