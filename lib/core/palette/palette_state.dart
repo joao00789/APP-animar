@@ -58,7 +58,8 @@ class PaletteState extends ChangeNotifier {
 
   void rename(String n) { cur.name = n; _commit(); }
   void duplicate() {
-    list.add(Palette(_id(), '${cur.name} cópia', List.of(cur.colors), tint: cur.tint));
+    list.add(Palette(_id(), '${cur.name} cópia', List.of(cur.colors),
+        tint: cur.tint, global: cur.global));
     sel = list.length - 1;
     _commit();
   }

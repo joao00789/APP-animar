@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import '../core/engine/document.dart';
 import 'theme.dart';
 
@@ -100,6 +101,7 @@ class Timeline extends StatelessWidget {
 
   void _onion(BuildContext ctx) => showModalBottomSheet(
       context: ctx,
+      isScrollControlled: true,
       builder: (_) => ListenableBuilder(
           listenable: doc,
           builder: (_, __) {
@@ -108,16 +110,98 @@ class Timeline extends StatelessWidget {
                   SizedBox(width: 110, child: Text(t)),
                   Expanded(child: Slider(value: v, min: mn, max: mx, divisions: div, onChanged: (x) { f(x); doc.changed(); })),
                 ]);
-            return Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                SwitchListTile(title: const Text('Casca de cebola'), value: o.on, onChanged: (v) { o.on = v; doc.changed(); }),
-                s('Anteriores ${o.before}', o.before.toDouble(), 0, 4, (v) => o.before = v.round(), div: 4),
-                s('Posteriores ${o.after}', o.after.toDouble(), 0, 4, (v) => o.after = v.round(), div: 4),
-                s('Opacidade', o.opacity, .1, .8, (v) => o.opacity = v),
-              ]),
+            return ConstrainedBox(
+              constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(ctx).size.height * .85),
+              child: SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    SwitchListTile(title: const Text('Casca de cebola'), value: o.on, onChanged: (v) { o.on = v; doc.changed(); }),
+                    s('Anteriores ${o.before}', o.before.toDouble(), 0, 4, (v) => o.before = v.round(), div: 4),
+                    s('Posteriores ${o.after}', o.after.toDouble(), 0, 4, (v) => o.after = v.round(), div: 4),
+                    s('Opacidade', o.opacity, .1, .8, (v) => o.opacity = v),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      Expanded(child: _onionColor(ctx, 'Quadros anteriores', o.cBefore,
+                          (c) { o.cBefore = c; doc.changed(); })),
+                      const SizedBox(width: 8),
+                      Expanded(child: _onionColor(ctx, 'Quadros seguintes', o.cAfter,
+                          (c) { o.cAfter = c; doc.changed(); })),
+                    ]),
+                  ]),
+                ),
+              ),
             );
           }));
+
+  Widget _onionColor(
+      BuildContext ctx, String label, Color selected, ValueChanged<Color> set) {
+    const choices = [
+      Color(0xFFB5657A),
+      Color(0xFF5E9C84),
+      Color(0xFF6589C7),
+      Color(0xFFE0A85B),
+      Color(0xFF9A75B5),
+      Color(0xFF70AFC1),
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(label, style: const TextStyle(fontSize: 12)),
+      const SizedBox(height: 4),
+      Wrap(spacing: 6, children: [
+        for (final c in choices)
+          InkWell(
+            onTap: () => set(c),
+            customBorder: const CircleBorder(),
+            child: Container(
+              width: 22,
+              height: 22,
+              decoration: BoxDecoration(
+                color: c,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: selected.value == c.value ? Colors.white : Colors.transparent,
+                  width: 2,
+                ),
+              ),
+            ),
+          ),
+        IconButton(
+          visualDensity: VisualDensity.compact,
+          tooltip: 'Cor personalizada',
+          onPressed: () async {
+            var result = selected;
+            final picked = await showDialog<Color>(
+              context: ctx,
+              builder: (_) => AlertDialog(
+                title: Text(label),
+                content: SingleChildScrollView(
+                  child: ColorPicker(
+                    pickerColor: selected,
+                    onColorChanged: (c) => result = c,
+                    enableAlpha: false,
+                    labelTypes: const [ColorLabelType.rgb, ColorLabelType.hsv],
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Cancelar'),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(ctx, result),
+                    child: const Text('Aplicar'),
+                  ),
+                ],
+              ),
+            );
+            if (picked != null) set(picked);
+          },
+          icon: const Icon(Icons.color_lens_outlined, size: 20),
+        ),
+      ]),
+    ]);
+  }
 
   void _timing(BuildContext ctx) => showModalBottomSheet(
       context: ctx,

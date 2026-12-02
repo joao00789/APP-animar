@@ -2,9 +2,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:studio_anim/core/brush/brush_def.dart';
 
 void main() {
-  test('16 pincéis + 4 borrachas', () {
-    expect(builtinBrushes.where((b) => !b.erase).length, 16);
+  test('pincéis integrados e quatro modalidades de borracha', () {
+    expect(builtinBrushes.where((b) => !b.erase).length, 19);
     expect(builtinBrushes.where((b) => b.erase).length, 4);
+  });
+  test('inclui pincéis de efeitos de energia', () {
+    final effects = builtinBrushes.where((b) => b.cat == 'Efeitos');
+    expect(effects.map((b) => b.id), containsAll([
+      'neon',
+      'power_arc',
+      'power_aura',
+      'power_burst',
+    ]));
+    expect(effects.where((b) => b.style == Style.neon).length, greaterThanOrEqualTo(4));
   });
   test('ids únicos', () {
     final ids = builtinBrushes.map((b) => b.id).toSet();

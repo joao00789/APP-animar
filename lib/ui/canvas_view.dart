@@ -59,6 +59,11 @@ class _CanvasViewState extends State<CanvasView> {
   /// Adiciona o ponto ao traço e aos espelhos. Em modo régua, mantém só início e fim.
   void _put(Offset p, double pr, {bool replace = false}) {
     final d = widget.doc;
+    if (!replace && _live.isNotEmpty && _live.first.pts.isNotEmpty) {
+      final brush = widget.tools.brush;
+      final minStep = math.max(.35, brush.size * brush.spacing * .2);
+      if ((p - _live.first.pts.last.p).distance < minStep) return;
+    }
     final ps = [p, for (final f in mirrorFns(widget.tools.sym, d.w.toDouble(), d.h.toDouble())) f(p)];
     for (var i = 0; i < _live.length && i < ps.length; i++) {
       final s = _live[i];

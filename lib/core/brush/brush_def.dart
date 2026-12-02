@@ -74,7 +74,7 @@ BrushDef _b(String id, String name, String cat, Style st,
         pressFlow: pressFlow, strength: strength, rotation: rotation,
         glow: glow, halo: halo, density: density);
 
-/// 16 pincéis + 4 borrachas.
+/// Pincéis integrados e borrachas; novos estilos podem ser adicionados por dados.
 final builtinBrushes = <BrushDef>[
   _b('pencil', 'Lápis', 'Lápis', Style.grain, size: 5, flow: .8, texture: .5, spacing: .12, pressFlow: .6),
   _b('mech', 'Lápis mecânico', 'Lápis', Style.hard, size: 2.5, opacity: .9, pressSize: .1, spacing: .08),
@@ -91,6 +91,9 @@ final builtinBrushes = <BrushDef>[
   _b('texture', 'Pincel textura', 'Pintura', Style.grain, size: 30, texture: 1, flow: .9, spacing: .2, pressSize: .3),
   _b('pixel', 'Pixel', 'Efeitos', Style.pixel, size: 8, spacing: .5, pressSize: 0, smooth: 0),
   _b('neon', 'Neon', 'Efeitos', Style.neon, size: 10, smooth: .45, pressSize: .4),
+  _b('power_arc', 'Arco elétrico', 'Efeitos', Style.neon, size: 7, glow: .95, halo: .65, smooth: .6, pressSize: .55),
+  _b('power_aura', 'Aura mágica', 'Efeitos', Style.neon, size: 22, glow: .8, halo: 1.35, smooth: .55, pressSize: .25),
+  _b('power_burst', 'Pulso de energia', 'Efeitos', Style.neon, size: 15, glow: 1, halo: 1.1, smooth: .25, pressSize: .4),
   _b('smudge', 'Borrar', 'Efeitos', Style.smudge, size: 30, flow: .7, spacing: .12, pressSize: 0),
   _b('eraser', 'Borracha', 'Borrachas', Style.hard, erase: true, size: 20, spacing: .06),
   _b('soft_eraser', 'Borracha suave', 'Borrachas', Style.soft, erase: true, size: 30, hardness: .1, strength: .5, flow: .6, spacing: .08),

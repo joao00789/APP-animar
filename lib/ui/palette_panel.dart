@@ -257,17 +257,100 @@ class _GradientTab extends StatelessWidget {
         ChoiceChip(label: const Text('Radial'), selected: g.radial, selectedColor: P.violet, onSelected: (_)=>tools.set(()=>g.radial=true)),
       ]),
       const SizedBox(height:8),
-      SizedBox(height:44, child: Row(children: [for (var i=0;i<g.stops.length;i++) Expanded(child: GestureDetector(onTap: () async {
-        var cur = g.stops[i].color;
-        await showDialog(context: context, builder: (_)=>AlertDialog(content: SingleChildScrollView(child: ColorPicker(pickerColor: cur, onColorChanged: (c)=>cur=c, enableAlpha:true, hexInputBar:true)), actions:[TextButton(onPressed: ()=>Navigator.pop(context), child: const Text('OK'))]));
-        tools.set(()=>g.stops[i].color=cur);
-      }, child: Container(margin: const EdgeInsets.symmetric(horizontal:2), decoration: BoxDecoration(color:g.stops[i].color,borderRadius: BorderRadius.circular(8), border: Border.all(color:P.slate)))))])),
+      SizedBox(
+        height:44,
+        child: Row(children:[
+          for (var i=0;i<g.stops.length;i++)
+            Expanded(child: GestureDetector(
+              onTap: () async {
+                var cur = g.stops[i].color;
+                await showDialog<void>(
+                  context: context,
+                  builder: (_) => AlertDialog(
+                    content: SingleChildScrollView(child: ColorPicker(
+                      pickerColor: cur,
+                      onColorChanged: (c) => cur=c,
+                      enableAlpha:true,
+                      hexInputBar:true,
+                    )),
+                    actions:[
+                      TextButton(onPressed: ()=>Navigator.pop(context), child: const Text('OK')),
+                    ],
+                  ),
+                );
+                tools.set(()=>g.stops[i].color=cur);
+              },
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal:2),
+                decoration: BoxDecoration(
+                  color:g.stops[i].color,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color:P.slate),
+                ),
+              ),
+            )),
+        ]),
+      ),
       Row(children: [
-        TextButton.icon(onPressed: ()=>tools.set(()=>g.stops.add(GradStop(1, tools.color))), icon: const Icon(Icons.add), label: const Text('Ponto')),
-        TextButton.icon(onPressed: g.stops.length>2?()=>tools.set(()=>g.stops.removeLast()):null, icon: const Icon(Icons.remove), label: const Text('Remover')),
+        TextButton.icon(
+          onPressed: () => tools.set(() {
+            final positions = [for (final s in g.stops) s.pos]..sort();
+            var newPos = .5;
+            var largestGap = -1.0;
+            var previous = 0.0;
+            for (final pos in [...positions, 1.0]) {
+              final gap = pos - previous;
+              if (gap > largestGap) {
+                largestGap = gap;
+                newPos = previous + gap / 2;
+              }
+              previous = pos;
+            }
+            g.addStop(newPos, tools.color);
+          }),
+          icon: const Icon(Icons.add),
+          label: const Text('Ponto'),
+        ),
+        TextButton.icon(
+          onPressed: g.stops.length>2
+              ? () => tools.set(() => g.removeStopAt(g.stops.length - 1))
+              : null,
+          icon: const Icon(Icons.remove),
+          label: const Text('Remover'),
+        ),
       ]),
+      for (var i=0;i<g.stops.length;i++)
+        Row(children:[
+          SizedBox(width:72, child: Text('Ponto ${i+1}')),
+          Expanded(child: Slider(
+            value:g.stops[i].pos,
+            min:0,
+            max:1,
+            onChanged:(v)=>tools.set(()=>g.setStopPosition(i,v)),
+          )),
+          SizedBox(
+            width:48,
+            child: Text('${(g.stops[i].pos*100).round()}%',
+                textAlign:TextAlign.end),
+          ),
+        ]),
       Row(children:[const SizedBox(width:100,child:Text('Ângulo')), Expanded(child: Slider(value:g.angle, min:0, max:6.283, onChanged:(v)=>tools.set(()=>g.angle=v)))]),
-      Container(height:56, decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: LinearGradient(colors: [for(final s in g.stops) s.color], transform: GradientRotation(g.angle))),),
+      Container(
+        height:56,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          gradient: g.radial
+              ? RadialGradient(
+                  colors:[for(final s in g.stops) s.color],
+                  stops:[for(final s in g.stops) s.pos],
+                )
+              : LinearGradient(
+                  colors:[for(final s in g.stops) s.color],
+                  stops:[for(final s in g.stops) s.pos],
+                  transform: GradientRotation(g.angle),
+                ),
+        ),
+      ),
       const SizedBox(height:8),
       Text('O gradiente é aplicado pelo balde quando "Gradiente" está ativo.', style: TextStyle(color:P.slate,fontSize:12)),
     ]);

@@ -123,6 +123,11 @@ class _HomeState extends State<HomeScreen> {
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children:[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Image.asset('assets/logo.jpeg', width: 52, height: 52, fit: BoxFit.cover),
+              ),
+              const SizedBox(width: 12),
               const Expanded(child: Text('Studio Anim', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700))),
               IconButton(onPressed: ()=>showThemePanel(context), icon: const Icon(Icons.color_lens_outlined))
             ]),
@@ -135,32 +140,44 @@ class _HomeState extends State<HomeScreen> {
             Expanded(
               child: shown.isEmpty
                   ? Center(child: Text('Nenhum projeto ainda.\nToque em Novo para começar.', textAlign: TextAlign.center, style: TextStyle(color: P.slate)))
-                  : GridView.builder(
-                      padding: const EdgeInsets.only(top: 8, bottom: 80),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: .85),
-                      itemCount: shown.length,
-                      itemBuilder: (_, i) {
-                        final p = shown[i];
-                        return TweenAnimationBuilder<double>(
-                          tween: Tween(begin:.96,end:1), duration: Duration(milliseconds: 220 + i*30),
-                          builder: (_,v,ch)=>Transform.scale(scale:v, child: Opacity(opacity:v, child: ch)),
-                          child: GestureDetector(
-                            onTap: () async { final d = await ProjectStore.load(p.id); if (d != null && mounted) _open(d); },
-                            onLongPress: () => _menu(p),
-                            child: Container(
-                              decoration: BoxDecoration(color: P.graphite, borderRadius: BorderRadius.circular(14), boxShadow:[BoxShadow(color: Colors.black.withOpacity(.12), blurRadius:8, offset: const Offset(0,3))]),
-                              padding: const EdgeInsets.all(8),
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Expanded(child: Center(child: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.file(File(p.thumb), fit: BoxFit.contain, errorBuilder: (_, __, ___) => Container(color: Colors.white))))),
-                                const SizedBox(height: 6),
-                                Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                                Text('${p.w}×${p.h} · ${_date(p.modified)}', style: TextStyle(fontSize: 11, color: P.slate)),
-                              ]),
+                  : LayoutBuilder(builder: (context, constraints) {
+                      final columns = constraints.maxWidth >= 1000
+                          ? 4
+                          : constraints.maxWidth >= 640
+                              ? 3
+                              : 2;
+                      return GridView.builder(
+                        padding: const EdgeInsets.only(top: 8, bottom: 80),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: columns,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: constraints.maxWidth >= 640 ? 1.15 : .85,
+                        ),
+                        itemCount: shown.length,
+                        itemBuilder: (_, i) {
+                          final p = shown[i];
+                          return TweenAnimationBuilder<double>(
+                            tween: Tween(begin:.96,end:1), duration: Duration(milliseconds: 220 + i*30),
+                            builder: (_,v,ch)=>Transform.scale(scale:v, child: Opacity(opacity:v, child: ch)),
+                            child: GestureDetector(
+                              onTap: () async { final d = await ProjectStore.load(p.id); if (d != null && mounted) _open(d); },
+                              onLongPress: () => _menu(p),
+                              child: Container(
+                                decoration: BoxDecoration(color: P.graphite, borderRadius: BorderRadius.circular(14), boxShadow:[BoxShadow(color: Colors.black.withOpacity(.12), blurRadius:8, offset: const Offset(0,3))]),
+                                padding: const EdgeInsets.all(8),
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Expanded(child: Center(child: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.file(File(p.thumb), fit: BoxFit.contain, errorBuilder: (_, __, ___) => Container(color: Colors.white))))),
+                                  const SizedBox(height: 6),
+                                  Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                                  Text('${p.w}×${p.h} · ${_date(p.modified)}', style: TextStyle(fontSize: 11, color: P.slate)),
+                                ]),
+                              ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
+                          );
+                        },
+                      );
+                    }),
             ),
           ]),
         ),

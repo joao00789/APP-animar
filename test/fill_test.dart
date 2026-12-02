@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studio_anim/core/color/harmony.dart';
 import 'package:studio_anim/core/fill/flood_fill.dart';
+import 'package:studio_anim/core/fill/gradient_model.dart';
 import 'dart:ui';
 
 Uint8List _ring({bool gap = false}) {
@@ -41,5 +42,25 @@ void main() {
     const c = Color(0xFFFF0000);
     expect(harmonies['Triádica']!(c).length, 3);
     expect(hex(c), '#FF0000');
+  });
+  test('gradiente adiciona ponto ordenado e remove com mínimo de dois', () {
+    final g = GradientModel.def();
+    g.addStop(.5);
+    expect(g.stops.length, 3);
+    expect(g.stops.map((s) => s.pos), orderedEquals([0.0, 0.5, 1.0]));
+    g.removeStopAt(1);
+    expect(g.stops.length, 2);
+    g.removeStopAt(0);
+    expect(g.stops.length, 2);
+  });
+  test('gradiente serializa stops, tipo e ângulo', () {
+    final g = GradientModel.def()
+      ..radial = true
+      ..angle = 1.2;
+    g.addStop(.4, const Color(0xFF123456));
+    final restored = GradientModel.fromJson(g.toJson());
+    expect(restored.radial, true);
+    expect(restored.angle, 1.2);
+    expect(restored.stops.length, 3);
   });
 }

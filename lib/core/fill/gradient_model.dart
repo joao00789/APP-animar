@@ -20,7 +20,71 @@ class GradientModel {
       ]);
 
   List<Color> get colors => [for (final s in stops) s.color];
-  List<double> get positions => [for (final s in stops) s.pos.clamp(0.0, 1.0)];
+  List<double> get positions => [
+        for (final s in stops) s.pos.clamp(0.0, 1.0).toDouble()
+      ];
+
+  void sortStops() {
+    stops.sort((a, b) => a.pos.compareTo(b.pos));
+  }
+
+  void addStop(double pos, [Color? color]) {
+    pos = pos.clamp(0.0, 1.0).toDouble();
+    final left = stops.where((s) => s.pos <= pos).isEmpty
+        ? null
+        : stops.where((s) => s.pos <= pos).last;
+    final right = stops.where((s) => s.pos >= pos).isEmpty
+        ? null
+        : stops.where((s) => s.pos >= pos).first;
+    Color interpolated;
+    if (left == null) {
+      interpolated = right?.color ?? const Color(0xFFFFFFFF);
+    } else if (right == null) {
+      interpolated = left.color;
+    } else if (left.pos == right.pos) {
+      interpolated = left.color;
+    } else {
+      final t = ((pos - left.pos) / (right.pos - left.pos))
+          .clamp(0.0, 1.0)
+          .toDouble();
+      interpolated = Color.lerp(left.color, right.color, t) ?? left.color;
+    }
+    stops.add(GradStop(pos, color ?? interpolated));
+    sortStops();
+  }
+
+  void setStopPosition(int index, double pos) {
+    if (index < 0 || index >= stops.length) return;
+    stops[index].pos = pos.clamp(0.0, 1.0).toDouble();
+    sortStops();
+  }
+
+  void removeStopAt(int index) {
+    if (stops.length <= 2 || index < 0 || index >= stops.length) return;
+    stops.removeAt(index);
+  }
+
+  Map<String, dynamic> toJson() => {
+        'radial': radial,
+        'angle': angle,
+        'stops': [for (final s in stops) s.toJson()],
+      };
+
+  factory GradientModel.fromJson(Map<String, dynamic> j) {
+    final parsed = <GradStop>[
+      for (final s in (j['stops'] as List?) ?? const [])
+        GradStop.fromJson(s as Map<String, dynamic>)
+    ];
+    if (parsed.isEmpty) parsed.addAll(GradientModel.def().stops);
+    if (parsed.length == 1) parsed.add(GradStop(1, parsed.first.color));
+    final model = GradientModel(
+      radial: j['radial'] as bool? ?? false,
+      angle: (j['angle'] as num?)?.toDouble() ?? 0,
+      stops: parsed,
+    );
+    model.sortStops();
+    return model;
+  }
 
   Shader shader(Rect r) {
     final cs = colors;

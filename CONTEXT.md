@@ -63,3 +63,11 @@ projetos (.sanim), export GIF/MP4/PNG. NADA de botão decorativo: tudo funcional
 - LiveStroke agora é lista (traço + espelhos). commitStroke(List) e paintDocument(live: List). Régua: _put(replace:true) mantém só 1º e último ponto.
 - Guias (grade/eixos) são desenhados só no painter da tela (não vão para export).
 - Sessão 5: M6 parcial entregue sem compilar. Próximo: fechar M3 restante + desempenho real (cache incremental) + grupos de camadas.
+
+## Atualização da sessão atual
+- Gradiente: pontos ordenados, posição ajustável, interpolação de cor, serialização e preview linear/radial.
+- Correção crítica: autosave do editor agora chama ProjectStore.save em vez de chamar a si próprio recursivamente.
+- Correção: duplicação de paleta preserva o escopo global ou vinculado ao projeto.
+- UI: orientação horizontal forçada, editor com barra lateral de ferramentas e inspetor compacto para o canvas.
+- Marca e animação: logo integrada à tela inicial; casca de cebola agora tem cores configuráveis e presets de quadro anterior/posterior.
+- Pincéis: adicionados presets de arco elétrico, aura mágica e pulso de energia; pontos de entrada subpixel muito próximos são descartados antes de compor o traço.
