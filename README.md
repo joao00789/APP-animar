@@ -6,8 +6,10 @@ paletas, projetos e exportação.
 
 ## Compilar o APK
 
-O workflow **Build APK** em GitHub Actions executa análise, testes e build de
-release. O APK fica disponível no artifact `studio-anim-apk`.
+O workflow **Build Flutter Studio APK** executa análise, testes e build de
+release do app Studio Anim; baixe o artifact `studio-anim-apk`. O workflow
+**Build APK** existente continua compilando o aplicativo Android nativo
+independentemente.
 
 No Termux, clone o repositório e envie alterações com:
 
