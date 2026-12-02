@@ -23,6 +23,7 @@ class _CanvasViewState extends State<CanvasView> {
   Matrix4 _m = Matrix4.identity();
   Size _sz = Size.zero;
   bool _init = false, _gesture = false;
+  bool _userTransformed = false;
   late bool _lastRulers;
   final _ptrs = <int, Offset>{};
   List<LiveStroke> _live = [];
@@ -56,11 +57,12 @@ class _CanvasViewState extends State<CanvasView> {
 
   void _fit() {
     if (_sz.isEmpty) return;
+    _userTransformed = false;
     final d = widget.doc;
     final inset = widget.tools.rulers ? _rulerSize : 0.0;
     final availableWidth = math.max(_sz.width - inset, 1.0).toDouble();
     final availableHeight = math.max(_sz.height - inset, 1.0).toDouble();
-    final s = math.min(availableWidth / d.w, availableHeight / d.h) * .92;
+    final s = math.min(availableWidth / d.w, availableHeight / d.h) * .96;
     setState(() => _m = Matrix4.identity()
       ..translate(
         inset + (availableWidth - d.w * s) / 2,
@@ -183,6 +185,7 @@ class _CanvasViewState extends State<CanvasView> {
     final nm = t * _m;
     final sc = nm.getMaxScaleOnAxis();
     if (sc < .05 || sc > 60) return;
+    _userTransformed = true;
     setState(() => _m = nm);
   }
 
@@ -218,10 +221,13 @@ class _CanvasViewState extends State<CanvasView> {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (_, bc) {
+    final viewportChanged = _sz != bc.biggest;
         _sz = bc.biggest;
-        if (!_init) {
+    if (!_init || (viewportChanged && !_userTransformed)) {
           _init = true;
-          WidgetsBinding.instance.addPostFrameCallback((_) => _fit());
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _fit();
+      });
         }
         return Listener(
           behavior: HitTestBehavior.opaque,

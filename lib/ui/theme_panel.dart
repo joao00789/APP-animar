@@ -217,24 +217,69 @@ class _ThemeEditorState extends State<_ThemeEditor> {
       Color cur = Color(value);
       final result = await showDialog<Color>(
         context: context,
-        builder: (_) => AlertDialog(
-          title: Text(label),
-          content: SingleChildScrollView(
-            child: ColorPicker(
-              pickerColor: cur,
-              onColorChanged: (c) => cur = c,
-              enableAlpha: false,
-              hexInputBar: true,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, setPickerState) => AlertDialog(
+            title: Text(label),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ColorPicker(
+                    pickerColor: cur,
+                    onColorChanged: (c) => setPickerState(() => cur = c),
+                    enableAlpha: false,
+                    hexInputBar: true,
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text('Cores rápidas',
+                        style: TextStyle(color: P.slate, fontSize: 12)),
+                  ),
+                  Wrap(
+                    spacing: 10,
+                    children: [
+                      for (final swatch in [
+                        Colors.black,
+                        Colors.white,
+                        const Color(0xFF808080),
+                      ])
+                        IconButton(
+                          tooltip: swatch == Colors.black
+                              ? 'Preto'
+                              : swatch == Colors.white
+                                  ? 'Branco'
+                                  : 'Cinza',
+                          onPressed: () =>
+                              setPickerState(() => cur = swatch),
+                          icon: CircleAvatar(
+                            backgroundColor: swatch,
+                            radius: 14,
+                            child: cur.value == swatch.value
+                                ? Icon(
+                                    Icons.check,
+                                    size: 16,
+                                    color: swatch == Colors.white
+                                        ? Colors.black
+                                        : Colors.white,
+                                  )
+                                : null,
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
             ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Cancelar')),
+              FilledButton(
+                  onPressed: () => Navigator.pop(dialogContext, cur),
+                  child: const Text('Aplicar')),
+            ],
           ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Cancelar')),
-            FilledButton(
-                onPressed: () => Navigator.pop(context, cur),
-                child: const Text('Aplicar')),
-          ],
         ),
       );
       if (result != null) setState(() => on(result.value));

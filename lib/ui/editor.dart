@@ -77,7 +77,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
   }
 
   Widget _btn(IconData i, VoidCallback? f,
-          {bool on = false, String? tip, Widget? customIcon}) =>
+          {bool on = false, String? tip, Widget? customIcon, bool compact = false}) =>
       IconButton(
           visualDensity: VisualDensity.compact,
           tooltip: tip,
@@ -89,7 +89,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
               foregroundColor: on ? P.violet : P.text,
               disabledForegroundColor: P.slate,
               padding: EdgeInsets.zero,
-              minimumSize: const Size(40, 40),
+              minimumSize: compact ? const Size(36, 36) : const Size(40, 40),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12))));
 
@@ -107,18 +107,30 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
   Widget build(BuildContext context) => Scaffold(
         drawer: _drawer(context),
         body: SafeArea(
-          child: Column(children: [
-            ListenableBuilder(listenable: doc, builder: (_, __) => _bar()),
-            Expanded(child: CanvasView(doc: doc, tools: tools, fit: fit)),
-            if (!_focus) Timeline(doc: doc),
-            if (!_focus) ListenableBuilder(listenable: tools, builder: (_, __) => _dock()),
-          ]),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxHeight < 560;
+              return Column(children: [
+                ListenableBuilder(
+                  listenable: doc,
+                  builder: (_, __) => _bar(compact: compact),
+                ),
+                Expanded(child: CanvasView(doc: doc, tools: tools, fit: fit)),
+                if (!_focus) Timeline(doc: doc, compact: compact),
+                if (!_focus)
+                  ListenableBuilder(
+                    listenable: tools,
+                    builder: (_, __) => _dock(compact: compact),
+                  ),
+              ]);
+            },
+          ),
         ),
       );
 
-  Widget _bar() => Container(
-        margin: const EdgeInsets.fromLTRB(8, 6, 8, 4),
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+  Widget _bar({bool compact = false}) => Container(
+        margin: EdgeInsets.fromLTRB(8, compact ? 2 : 6, 8, compact ? 1 : 4),
+        padding: EdgeInsets.symmetric(horizontal: 4, vertical: compact ? 0 : 2),
         decoration: BoxDecoration(
           color: P.graphite,
           borderRadius: BorderRadius.circular(16),
@@ -127,11 +139,11 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
           Builder(
               builder: (ctx) => _btn(Icons.menu,
                   () => Scaffold.of(ctx).openDrawer(),
-                  tip: 'Menu')),
+                  tip: 'Menu', compact: compact)),
           _btn(Icons.arrow_back, () async {
             await _save();
             if (mounted) Navigator.pop(context);
-          }, tip: 'Voltar'),
+          }, tip: 'Voltar', compact: compact),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -143,15 +155,15 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
             ),
           ),
           _btn(Icons.undo, doc.canUndo ? doc.undo : null,
-              tip: 'Desfazer'),
+              tip: 'Desfazer', compact: compact),
           _btn(Icons.redo, doc.canRedo ? doc.redo : null,
-              tip: 'Refazer'),
+              tip: 'Refazer', compact: compact),
           _btn(Icons.fit_screen, () => fit.value++,
-              tip: 'Ajustar à tela'),
+              tip: 'Ajustar à tela', compact: compact),
           _btn(Icons.layers_outlined, () => showLayersPanel(context, doc),
-              tip: 'Camadas'),
+              tip: 'Camadas', compact: compact),
           _btn(Icons.ios_share, () => showExportPanel(context, doc),
-              tip: 'Exportar'),
+              tip: 'Exportar', compact: compact),
         ]),
       );
 
@@ -185,11 +197,11 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
 
   Widget _toolButton(
           IconData icon, String label, VoidCallback onTap,
-          {bool active = false, Color? tint}) =>
+          {bool active = false, Color? tint, bool compact = false}) =>
       Padding(
         padding: const EdgeInsets.only(right: 6),
         child: AnimatedScale(
-          scale: active ? 1.04 : 1,
+          scale: active ? 1.03 : 1,
           duration: const Duration(milliseconds: 170),
           curve: Curves.easeOut,
           child: Material(
@@ -200,8 +212,8 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
               onTap: onTap,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 170),
-                width: 58,
-                height: 54,
+                width: compact ? 54 : 58,
+                height: compact ? 42 : 54,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
@@ -216,17 +228,17 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
                       child: Icon(
                         icon,
                         key: ValueKey(active),
-                        size: 20,
+                        size: compact ? 18 : 20,
                         color: active ? P.accent : (tint ?? P.slate),
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    SizedBox(height: compact ? 1 : 3),
                     Text(
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 9,
+                        fontSize: compact ? 8 : 9,
                         color: active ? P.text : P.slate,
                         fontWeight:
                             active ? FontWeight.w600 : FontWeight.normal,
@@ -240,12 +252,12 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
         ),
       );
 
-  Widget _dock() {
+  Widget _dock({bool compact = false}) {
     final b = tools.brush;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
-      margin: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-      padding: const EdgeInsets.fromLTRB(10, 7, 10, 9),
+      margin: EdgeInsets.fromLTRB(8, compact ? 1 : 4, 8, compact ? 3 : 8),
+      padding: EdgeInsets.fromLTRB(10, compact ? 3 : 7, 10, compact ? 4 : 9),
       decoration: BoxDecoration(
         color: P.graphite.withOpacity(.98),
         borderRadius: BorderRadius.circular(20),
@@ -265,6 +277,12 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
                 foregroundColor: P.text,
                 side: BorderSide(color: P.slate.withOpacity(.35)),
                 alignment: Alignment.centerLeft,
+                visualDensity:
+                    compact ? VisualDensity.compact : VisualDensity.standard,
+                padding: EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: compact ? 4 : 8,
+                ),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12)),
               ),
@@ -285,9 +303,11 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
               size: 20,
               color: b.erase ? P.accent : P.text,
             ),
+            compact: compact,
           ),
           _btn(Icons.tune_rounded,
               () => setState(() => showSliders = !showSliders),
+            compact: compact,
               on: showSliders,
               tip: tools.mode == Mode.fill
                   ? 'Ajustes do balde'
@@ -313,7 +333,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
             ),
           ),
         ]),
-        const SizedBox(height: 7),
+        SizedBox(height: compact ? 3 : 7),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(children: [
@@ -327,6 +347,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
               },
               active: tools.mode == Mode.fill,
               tint: const Color(0xFF79B9A6),
+              compact: compact,
             ),
             _toolButton(
               Icons.colorize,
@@ -335,12 +356,14 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
                   tools.mode == Mode.pick ? Mode.draw : Mode.pick),
               active: tools.mode == Mode.pick,
               tint: const Color(0xFFD8B768),
+              compact: compact,
             ),
             _toolButton(
               Icons.palette_outlined,
               'Paletas',
               () => showPalettePanel(context, tools, pal),
               tint: const Color(0xFFD69AB8),
+              compact: compact,
             ),
             _toolButton(
               Icons.horizontal_rule,
@@ -349,6 +372,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
                   tools.shape == ShapeKind.line ? ShapeKind.none : ShapeKind.line),
               active: tools.shape == ShapeKind.line,
               tint: const Color(0xFF91B6D8),
+              compact: compact,
             ),
             _toolButton(
               Icons.crop_square,
@@ -357,6 +381,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
                   tools.shape == ShapeKind.rect ? ShapeKind.none : ShapeKind.rect),
               active: tools.shape == ShapeKind.rect,
               tint: const Color(0xFF91B6D8),
+              compact: compact,
             ),
             _toolButton(
               Icons.circle_outlined,
@@ -367,6 +392,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
                   : ShapeKind.ellipse),
               active: tools.shape == ShapeKind.ellipse,
               tint: const Color(0xFF91B6D8),
+              compact: compact,
             ),
             _toolButton(
               Icons.straighten,
@@ -374,6 +400,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
               () => tools.set(() => tools.rulers = !tools.rulers),
               active: tools.rulers,
               tint: const Color(0xFF79B9A6),
+              compact: compact,
             ),
           ]),
         ),

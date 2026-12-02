@@ -5,14 +5,19 @@ import 'theme.dart';
 
 class Timeline extends StatelessWidget {
   final Document doc;
-  const Timeline({super.key, required this.doc});
+  final bool compact;
+  const Timeline({super.key, required this.doc, this.compact = false});
 
-  Widget _b(IconData i, VoidCallback? f, {bool on = false, String? tip}) => IconButton(
+  Widget _b(IconData i, VoidCallback? f,
+          {bool on = false, String? tip}) =>
+      IconButton(
       visualDensity: VisualDensity.compact,
       tooltip: tip,
       onPressed: f,
-      icon: Icon(i, size: 22),
+      icon: Icon(i, size: compact ? 19 : 22),
       style: IconButton.styleFrom(
+          padding: EdgeInsets.zero,
+          minimumSize: compact ? const Size(36, 36) : const Size(40, 40),
           backgroundColor: on ? P.violet.withOpacity(.9) : Colors.transparent, foregroundColor: P.text));
 
   @override
@@ -20,11 +25,12 @@ class Timeline extends StatelessWidget {
         listenable: Listenable.merge([doc, doc.tick]),
         builder: (ctx, _) {
           final sel = doc.playing ? doc.playFrame : doc.cur;
-          final th = 58.0, tw = th * doc.w / doc.h;
+          final th = compact ? 34.0 : 58.0;
+          final tw = math.max(42.0, th * doc.w / doc.h);
           return AnimatedContainer(
             duration: const Duration(milliseconds: 220),
             color: P.bg,
-            padding: const EdgeInsets.only(top: 4),
+            padding: EdgeInsets.only(top: compact ? 0 : 4),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -46,7 +52,7 @@ class Timeline extends StatelessWidget {
                 ]),
               ),
               SizedBox(
-                height: th + 18,
+                height: th + (compact ? 12 : 18),
                 child: ReorderableListView.builder(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
