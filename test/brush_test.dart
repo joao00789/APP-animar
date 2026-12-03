@@ -85,7 +85,7 @@ void main() {
     const rect = ui.Rect.fromLTWH(0, 0, 40, 32);
     final recorder = ui.PictureRecorder();
     final canvas = ui.Canvas(recorder);
-    canvas.drawRect(rect, Paint()..color = const ui.Color(0xFF3366CC));
+    canvas.drawRect(rect, ui.Paint()..color = const ui.Color(0xFF3366CC));
     paintStroke(canvas, rect, stroke);
 
     final image = recorder.endRecording().toImageSync(40, 32);
