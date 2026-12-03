@@ -44,8 +44,15 @@ class _CanvasViewState extends State<CanvasView> {
   @override
   void dispose() {
     _holdTimer?.cancel();
+    _disposeLiveCache();
     widget.fit.removeListener(_fit);
     super.dispose();
+  }
+
+  void _disposeLiveCache() {
+    for (final stroke in _live) {
+      stroke.disposeCache();
+    }
   }
 
   void _fit() {
@@ -76,7 +83,10 @@ class _CanvasViewState extends State<CanvasView> {
     final ps = [p, for (final f in mirrorFns(widget.tools.sym, d.w.toDouble(), d.h.toDouble())) f(p)];
     for (var i = 0; i < _live.length && i < ps.length; i++) {
       final s = _live[i];
-      if (replace && s.pts.length > 1) s.pts.removeRange(1, s.pts.length);
+      if (replace && s.pts.length > 1) {
+        s.invalidateCache();
+        s.pts.removeRange(1, s.pts.length);
+      }
       s.pts.add(StrokePoint(ps[i], pr));
     }
     return true;
@@ -101,7 +111,10 @@ class _CanvasViewState extends State<CanvasView> {
       _shapeStart = p; _shapePr = _pressure(e);
       _stab = Stabilizer((t.line || t.shape != ShapeKind.none) ? 0 : t.brush.smooth);
       final n = 1 + mirrorFns(t.sym, widget.doc.w.toDouble(), widget.doc.h.toDouble()).length;
-      _live = [for (var i = 0; i < n; i++) LiveStroke(t.brush.copy(), t.color, t.color2)];
+      _live = [
+        for (var i = 0; i < n; i++)
+          LiveStroke(t.brush.copy(), t.color, t.color2, cacheEnabled: true)
+      ];
       _put(_stab!.add(p), _shapePr);
     } else if (_ptrs.length >= 2) {
       _holdTimer?.cancel();
@@ -109,6 +122,7 @@ class _CanvasViewState extends State<CanvasView> {
       _quickBaseBounds = null;
       _quickHoldPoint = null;
       _gesture = true;
+      _disposeLiveCache();
       _live = [];
       _tap = null; _shapeStart = null;
     }
@@ -156,7 +170,9 @@ class _CanvasViewState extends State<CanvasView> {
     final d = widget.doc;
     final mirrors = [ (Offset p)=>p, ...mirrorFns(t.sym, d.w.toDouble(), d.h.toDouble())];
     for (var i=0;i<_live.length && i<mirrors.length;i++) {
-      final s = _live[i]; s.pts.clear();
+      final s = _live[i];
+      s.invalidateCache();
+      s.pts.clear();
       for (final p in pts) s.pts.add(StrokePoint(mirrors[i](p), pr));
     }
   }
@@ -293,6 +309,7 @@ class _CanvasViewState extends State<CanvasView> {
     _ptrs.remove(e.pointer);
     if (_ptrs.isEmpty) {
       if (commit && _live.isNotEmpty && !_gesture) widget.doc.commitStroke(_live);
+      _disposeLiveCache();
       if (commit && _tap != null && !_gesture) _action(_tap!);
       _tap = null;
       _shapeStart = null;

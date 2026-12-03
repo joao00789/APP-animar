@@ -94,4 +94,40 @@ void main() {
     expect(pixels.getUint8((16 * 40 + 20) * 4 + 3), 0);
     expect(pixels.getUint8((4 * 40 + 4) * 4 + 3), 255);
   });
+
+  test('cache incremental preserva o traço longo e libera seus segmentos',
+      () async {
+    Future<List<int>> render(bool cache) async {
+      final brush = builtinBrushes.firstWhere((b) => b.id == 'pencil').copy()
+        ..size = 7
+        ..flow = .8
+        ..spacing = .12;
+      final stroke = LiveStroke(brush, const ui.Color(0xFF202020), null,
+          cacheEnabled: cache);
+      for (var i = 0; i < 120; i++) {
+        final x = 8.0 + i * 1.5;
+        final y = 24.0 + 8 * (i % 2);
+        stroke.pts.add(StrokePoint(ui.Offset(x, y), 1));
+      }
+
+      const rect = ui.Rect.fromLTWH(0, 0, 200, 48);
+      final recorder = ui.PictureRecorder();
+      paintStroke(ui.Canvas(recorder), rect, stroke);
+      final image = recorder.endRecording().toImageSync(200, 48);
+      final bytes =
+          (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!
+              .buffer
+              .asUint8List();
+      image.dispose();
+      final snapshot = List<int>.from(bytes);
+      if (cache) {
+        expect(stroke.cachedPictureCount, greaterThan(0));
+        stroke.disposeCache();
+        expect(stroke.cachedPictureCount, 0);
+      }
+      return snapshot;
+    }
+
+    expect(await render(true), equals(await render(false)));
+  });
 }
