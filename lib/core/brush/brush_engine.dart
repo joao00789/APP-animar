@@ -107,6 +107,29 @@ void _stamps(Canvas c, LiveStroke s, Color col) {
           c.drawCircle(pos + o, sz * (.09 + .04 * d.hardness),
               Paint()..isAntiAlias = true..color = _a(cc, al * (.7 + .3 * h2)));
         }
+      case Style.hatch:
+        final rad = sz / 2;
+        c.save();
+        c.translate(pos.dx, pos.dy);
+        c.rotate(d.rotation);
+        c.clipPath(Path()..addOval(Rect.fromCircle(center: Offset.zero, radius: rad)));
+        final gap = math.max(1.0, sz / (5.5 * d.density.clamp(.2, 2.0))).toDouble();
+        final hatchPaint = Paint()
+          ..isAntiAlias = true
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = math.max(.45, sz * .035).toDouble()
+          ..color = _a(col, al);
+        for (var y = -rad; y <= rad; y += gap) {
+          c.drawLine(Offset(-rad, y), Offset(rad, y), hatchPaint);
+        }
+        if (d.hatchCross) {
+          c.rotate(math.pi / 2);
+          for (var y = -rad; y <= rad; y += gap) {
+            c.drawLine(Offset(-rad, y), Offset(rad, y), hatchPaint);
+          }
+        }
+        c.restore();
       case Style.pixel:
         final g = math.max(1.0, sz);
         c.drawRect(

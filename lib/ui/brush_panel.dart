@@ -6,7 +6,7 @@ import '../core/brush/tool_state.dart';
 import 'studio_slider.dart';
 import 'theme.dart';
 
-const _cats = ['Lápis', 'Tinta', 'Pintura', 'Efeitos', 'Borrachas', 'Meus'];
+const _cats = ['Lápis', 'Canetas', 'Pintura', 'Hachuras', 'Efeitos', 'Borrachas', 'Meus'];
 const _neonColors = [
   0xFF00E5FF, 0xFFFF2D95, 0xFF9BFF3D, 0xFFFF8A1F, 0xFF8A4DFF, 0xFFFF2D2D
 ];
@@ -26,6 +26,7 @@ IconData toolIconForBrush(BrushDef brush) {
     Style.grain => Icons.grain,
     Style.watercolor => Icons.water_drop_outlined,
     Style.bristle => Icons.brush_outlined,
+    Style.hatch => Icons.format_color_fill,
     Style.pixel => Icons.grid_on,
     Style.neon => Icons.auto_awesome,
     Style.smudge => Icons.blur_circular,
@@ -34,15 +35,20 @@ IconData toolIconForBrush(BrushDef brush) {
 
 IconData _categoryIcon(String category) => switch (category) {
       'Lápis' => Icons.edit_outlined,
-      'Tinta' => Icons.draw_outlined,
+      'Canetas' => Icons.draw_outlined,
       'Pintura' => Icons.brush_outlined,
+      'Hachuras' => Icons.texture,
       'Efeitos' => Icons.auto_awesome,
       'Borrachas' => Icons.auto_fix_normal,
       _ => Icons.bookmark_border,
     };
 
 void showBrushPanel(BuildContext context, ToolState t) => showModalBottomSheet(
-    context: context, isScrollControlled: true, builder: (_) => _Panel(t));
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: P.graphite,
+    builder: (_) => _Panel(t));
 
 class _Panel extends StatefulWidget {
   final ToolState t;
@@ -75,11 +81,23 @@ class _PanelState extends State<_Panel> {
             ? t.custom
             : builtinBrushes.where((e) => e.cat == cat).toList();
         return SizedBox(
-          height: MediaQuery.of(context).size.height * .85,
+          height: MediaQuery.of(context).size.height * .88,
           child: Column(children: [
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
+            Container(width: 34, height: 4, decoration: BoxDecoration(color: P.slate.withOpacity(.6), borderRadius: BorderRadius.circular(4))),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+              child: Row(children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Ferramentas de desenho', style: TextStyle(color: P.text, fontSize: 18, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  Text('Escolha um traço e ajuste o comportamento', style: TextStyle(color: P.slate, fontSize: 12)),
+                ])),
+                IconButton(tooltip: 'Fechar', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+              ]),
+            ),
             SizedBox(
-              height: 40,
+              height: 46,
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -91,7 +109,9 @@ class _PanelState extends State<_Panel> {
                           label: Text(c),
                           avatar: Icon(_categoryIcon(c), size: 16),
                           selected: cat == c,
-                          selectedColor: P.violet,
+                          selectedColor: P.violet.withOpacity(.32),
+                          labelStyle: TextStyle(color: cat == c ? P.text : P.slate, fontSize: 12, fontWeight: cat == c ? FontWeight.w700 : FontWeight.w500),
+                          side: BorderSide(color: cat == c ? P.accent.withOpacity(.7) : P.slate.withOpacity(.25)),
                           onSelected: (_) => setState(() => cat = c)),
                     ),
                 ],
@@ -106,15 +126,18 @@ class _PanelState extends State<_Panel> {
                         padding: const EdgeInsets.all(24),
                         child: Text('Nenhum pincel aqui ainda.',
                             style: TextStyle(color: P.slate))),
-                  GridView.count(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    crossAxisCount: 3,
-                    childAspectRatio: 1.35,
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
-                    children: [for (final e in list) _tile(t, e)],
-                  ),
+                  LayoutBuilder(builder: (context, constraints) {
+                    final columns = constraints.maxWidth >= 520 ? 4 : constraints.maxWidth >= 350 ? 3 : 2;
+                    return GridView.count(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisCount: columns,
+                      childAspectRatio: constraints.maxWidth < 350 ? 1.45 : 1.28,
+                      mainAxisSpacing: 9,
+                      crossAxisSpacing: 9,
+                      children: [for (final e in list) _tile(t, e)],
+                    );
+                  }),
                   const SizedBox(height: 12),
                   Text(b.name,
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
@@ -128,6 +151,17 @@ class _PanelState extends State<_Panel> {
                   _s('Textura', b.texture, 0, 1, (v) => b.texture = v),
                   _s('Densidade', b.density, .2, 2, (v) => b.density = v),
                   _s('Rotação', b.rotation, 0, math.pi, (v) => b.rotation = v),
+                  if (b.style == Style.hatch)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: FilterChip(
+                        avatar: const Icon(Icons.grid_4x4, size: 17),
+                        label: const Text('Hachura cruzada'),
+                        selected: b.hatchCross,
+                        selectedColor: P.violet.withOpacity(.35),
+                        onSelected: (v) => t.set(() => b.hatchCross = v),
+                      ),
+                    ),
                   _s('Pressão (tamanho)', b.pressSize, 0, 1, (v) => b.pressSize = v),
                   _s('Pressão (fluxo)', b.pressFlow, 0, 1, (v) => b.pressFlow = v),
                   if (b.style != Style.neon && b.style != Style.smudge)

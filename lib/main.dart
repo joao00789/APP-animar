@@ -33,7 +33,11 @@ class App extends StatelessWidget {
             debugShowCheckedModeBanner: false,
             title: 'Studio Anim',
             theme: buildTheme(theme),
-            builder: (context, child) => DecoratedBox(
+            themeAnimationDuration: const Duration(milliseconds: 420),
+            themeAnimationCurve: Curves.easeInOutCubic,
+            builder: (context, child) => AnimatedContainer(
+              duration: const Duration(milliseconds: 420),
+              curve: Curves.easeInOutCubic,
               decoration: BoxDecoration(
                 color: theme.current.gradient ? null : theme.current.bgC,
                 gradient: theme.current.gradient

@@ -6,7 +6,7 @@ import 'app_theme.dart';
 import 'theme.dart';
 
 void showThemePanel(BuildContext context) {
-  showModalBottomSheet(context: context, isScrollControlled: true, builder: (_) => const _ThemePanel());
+  showModalBottomSheet(context: context, isScrollControlled: true, useSafeArea: true, builder: (_) => const _ThemePanel());
 }
 
 class _ThemePanel extends StatelessWidget {
@@ -15,15 +15,16 @@ class _ThemePanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final st = AppScope.of(context);
     return AnimatedBuilder(animation: st, builder: (_, __) {
-      Widget card(AppThemeSpec s) {
+      Widget card(AppThemeSpec s, double width) {
         final selected = st.current.id == s.id;
         return GestureDetector(
           onTap: () => st.apply(s),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            width: 148,
+        duration: const Duration(milliseconds: 380),
+        curve: Curves.easeOutCubic,
+            width: width,
             height: 88,
-            margin: const EdgeInsets.only(right: 9, bottom: 9),
+            margin: const EdgeInsets.only(bottom: 9),
             padding: const EdgeInsets.all(9),
             decoration: BoxDecoration(
               color: Color(s.surface),
@@ -36,7 +37,7 @@ class _ThemePanel extends StatelessWidget {
                   ? [BoxShadow(color: Color(s.accent).withOpacity(.14), blurRadius: 12)]
                   : null,
             ),
-            child: Column(
+          child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
@@ -121,7 +122,14 @@ class _ThemePanel extends StatelessWidget {
       return Padding(
         padding: EdgeInsets.fromLTRB(16,16,16,16+MediaQuery.of(context).viewInsets.bottom),
         child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          const Text('Aparência do estúdio', style: TextStyle(fontSize:18, fontWeight: FontWeight.w600)),
+          Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Aparência do estúdio', style: TextStyle(fontSize:18, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 3),
+              Text('Personalize as cores e a orientação do espaço', style: TextStyle(fontSize: 12, color: P.slate)),
+            ])),
+            IconButton(tooltip: 'Fechar', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+          ]),
           const SizedBox(height:12),
           Text('Orientação do app', style: TextStyle(color:P.slate, fontWeight:FontWeight.w600)),
           const SizedBox(height:6),
@@ -155,8 +163,11 @@ class _ThemePanel extends StatelessWidget {
           const SizedBox(height:16),
           Text('Paletas do estúdio', style: TextStyle(color:P.slate, fontWeight:FontWeight.w600)),
           const SizedBox(height:8),
-          Wrap(children:[for(final s in st.presets) card(s)]),
-          if (st.custom.isNotEmpty) ...[const SizedBox(height:4), Text('Meus temas', style: TextStyle(color:P.slate, fontWeight:FontWeight.w600)), const SizedBox(height:8), Wrap(children:[for(final s in st.custom) card(s)])],
+          LayoutBuilder(builder: (context, constraints) {
+            final cardWidth = (constraints.maxWidth - 9) / 2;
+            return Wrap(spacing: 9, runSpacing: 0, children:[for(final s in st.presets) card(s, cardWidth)]);
+          }),
+          if (st.custom.isNotEmpty) ...[const SizedBox(height:4), Text('Meus temas', style: TextStyle(color:P.slate, fontWeight:FontWeight.w600)), const SizedBox(height:8), LayoutBuilder(builder: (context, constraints) { final cardWidth = (constraints.maxWidth - 9) / 2; return Wrap(spacing:9, children:[for(final s in st.custom) card(s, cardWidth)]); })],
           const SizedBox(height:12),
           FilledButton.icon(style: FilledButton.styleFrom(backgroundColor:P.violet), onPressed: ()=>_edit(context, st), icon: const Icon(Icons.tune), label: const Text('Personalizar tema')),
         ])),

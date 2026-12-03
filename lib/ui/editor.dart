@@ -347,25 +347,31 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
     );
   }
 
-  Widget _bar() => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Row(children: [
-          Builder(builder:(ctx)=>_btn(Icons.menu, () => Scaffold.of(ctx).openDrawer(), tip:'Menu')),
-          _btn(Icons.arrow_back, () async { await _save(); if (mounted) Navigator.pop(context); }),
-          Expanded(child: Text(doc.name, overflow: TextOverflow.ellipsis, style: TextStyle(color: P.slate))),
-          _btn(Icons.undo, doc.canUndo ? doc.undo : null, tip: 'Desfazer'),
-          _btn(Icons.redo, doc.canRedo ? doc.redo : null, tip: 'Refazer'),
-          _btn(Icons.fit_screen, () => fit.value++, tip: 'Ajustar à tela'),
-          _btn(Icons.layers_outlined, () => showLayersPanel(context, doc), tip: 'Camadas'),
-          _btn(Icons.ios_share, () => showExportPanel(context, doc), tip: 'Exportar'),
-        ]),
-      );
+  Widget _bar() => LayoutBuilder(builder: (context, bounds) {
+        final compact = bounds.maxWidth < 420;
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(children: [
+            Builder(builder:(ctx)=>_btn(Icons.menu, () => Scaffold.of(ctx).openDrawer(), tip:'Menu')),
+            _btn(Icons.arrow_back, () async { await _save(); if (mounted) Navigator.pop(context); }, tip: 'Voltar'),
+            Expanded(child: Text(doc.name, overflow: TextOverflow.ellipsis, style: TextStyle(color: P.slate))),
+            _btn(Icons.undo, doc.canUndo ? doc.undo : null, tip: 'Desfazer'),
+            _btn(Icons.redo, doc.canRedo ? doc.redo : null, tip: 'Refazer'),
+            if (!compact) ...[
+              _btn(Icons.fit_screen, () => fit.value++, tip: 'Ajustar à tela'),
+              _btn(Icons.layers_outlined, () => showLayersPanel(context, doc), tip: 'Camadas'),
+            ],
+            _btn(Icons.ios_share, () => showExportPanel(context, doc), tip: 'Exportar'),
+          ]),
+        );
+      });
 
   Drawer _drawer(BuildContext context) => Drawer(backgroundColor: P.graphite, child: SafeArea(child: ListView(padding: EdgeInsets.zero, children:[
     DrawerHeader(decoration: BoxDecoration(color: P.bg), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children:[Text('Studio Anim', style: TextStyle(fontSize:22,fontWeight:FontWeight.w700,color:P.text)), const SizedBox(height:8), Text(doc.name, style: TextStyle(color:P.slate))])),
     _di(Icons.brush, 'Pincéis', ()=>showBrushPanel(context, tools)),
     _di(Icons.palette_outlined, 'Cores e paletas', ()=>showPalettePanel(context, tools, pal)),
     _di(Icons.layers_outlined, 'Camadas', ()=>showLayersPanel(context, doc)),
+    _di(Icons.fit_screen, 'Ajustar tela ao desenho', ()=>fit.value++),
     _di(Icons.grid_on, 'Guias, formas e malha', ()=>showGuidesPanel(context, tools, doc, _focus, (v)=>setState(()=>_focus=v))),
     _di(Icons.straighten, 'Réguas', ()=>tools.set(()=>tools.rulers=!tools.rulers)),
     _di(Icons.texture, 'Folha de desenho', ()=>showCanvasSettings(context, doc)),
@@ -421,6 +427,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
           _btn(Icons.horizontal_rule, ()=>tools.set(()=>tools.shape = tools.shape==ShapeKind.line?ShapeKind.none:ShapeKind.line), on: tools.shape==ShapeKind.line, tip:'Linha reta'),
           _btn(Icons.crop_square, ()=>tools.set(()=>tools.shape = tools.shape==ShapeKind.rect?ShapeKind.none:ShapeKind.rect), on: tools.shape==ShapeKind.rect, tip:'Retângulo'),
           _btn(Icons.circle_outlined, ()=>tools.set(()=>tools.shape = tools.shape==ShapeKind.ellipse?ShapeKind.none:ShapeKind.ellipse), on: tools.shape==ShapeKind.ellipse, tip:'Círculo/Elipse'),
+          _btn(Icons.change_history, ()=>tools.set(()=>tools.shape = tools.shape==ShapeKind.triangle?ShapeKind.none:ShapeKind.triangle), on: tools.shape==ShapeKind.triangle, tip:'Triângulo'),
           _btn(Icons.straighten, ()=>tools.set(()=>tools.rulers=!tools.rulers), on: tools.rulers, tip:'Réguas'),
         ])),
         if (showSliders || tools.mode == Mode.fill) ...[

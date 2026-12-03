@@ -25,9 +25,16 @@ void showGuidesPanel(BuildContext context, ToolState t, Document doc, bool focus
                 ChoiceChip(label: Text(e.value), selected: t.sym == e.key, selectedColor: P.violet, onSelected: (_) => t.set(() => t.sym = e.key)),
             ]),
             const SizedBox(height:8),
+            SwitchListTile(
+              dense: true,
+              title: const Text('Forma rápida ao segurar'),
+              subtitle: const Text('Endireita linhas e regulariza ovais após uma pausa'),
+              value: t.quickShape,
+              onChanged: (v) => t.set(() => t.quickShape = v),
+            ),
             const Text('Formas geométricas'),
             Wrap(spacing:8, children:[
-              for (final e in {ShapeKind.none:'Livre', ShapeKind.line:'Linha reta', ShapeKind.rect:'Retângulo', ShapeKind.ellipse:'Círculo/Elipse'}.entries)
+              for (final e in {ShapeKind.none:'Livre', ShapeKind.line:'Linha reta', ShapeKind.rect:'Retângulo', ShapeKind.ellipse:'Círculo/Elipse', ShapeKind.triangle:'Triângulo'}.entries)
                 ChoiceChip(label: Text(e.value), selected: t.shape==e.key, selectedColor:P.violet, onSelected:(_)=>t.set(()=>t.shape=e.key)),
             ]),
             SwitchListTile(dense: true, title: const Text('Réguas (topo e lateral)'), value: t.rulers, onChanged: (v) => t.set(() => t.rulers = v)),

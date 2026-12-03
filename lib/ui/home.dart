@@ -57,6 +57,8 @@ class _HomeState extends State<HomeScreen> {
     final ok = await showDialog<bool>(
         context: context,
         builder: (_) => StatefulBuilder(builder: (_, setPreview) => AlertDialog(
+              insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+              contentPadding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
               title: Text('Novo projeto'),
               content: SingleChildScrollView(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -70,32 +72,40 @@ class _HomeState extends State<HomeScreen> {
                         () => previewPlaying = !previewPlaying),
                   ),
                   const SizedBox(height: 8),
-                  Align(alignment: Alignment.centerLeft, child: Text('Presets de dimensão', style: TextStyle(color:P.slate))),
-                  const SizedBox(height:6),
-                  Wrap(spacing: 6, runSpacing:6, children: [
-                    for (final p in presets)
-                      ActionChip(
-                        avatar: Icon(
-                          p.$2 > p.$3
-                              ? Icons.stay_current_landscape
-                              : Icons.stay_current_portrait,
-                          size: 15,
-                        ),
-                        label: Text('${p.$1} ${p.$2}×${p.$3}'),
-                        onPressed: () => setPreview(() {
-                          wc.text = '${p.$2}';
-                          hc.text = '${p.$3}';
-                        }),
-                      ),
+                  Row(children: [
+                    Expanded(child: Text('TAMANHOS PREDEFINIDOS', style: TextStyle(color:P.slate, fontSize:11, fontWeight:FontWeight.w700, letterSpacing:.7))),
+                    Text('${presets.length} opções', style: TextStyle(color:P.slate, fontSize:11)),
                   ]),
+                  const SizedBox(height: 8),
+                  SizedBox(height: 74, child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: presets.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    itemBuilder: (_, i) {
+                      final p = presets[i];
+                      final selected = wc.text == '${p.$2}' && hc.text == '${p.$3}';
+                      final root = math.sqrt(p.$2 / p.$3).clamp(.65, 1.25).toDouble();
+                      return Material(color: selected ? P.violet.withOpacity(.25) : P.bg, borderRadius: BorderRadius.circular(12), child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => setPreview(() { wc.text = '${p.$2}'; hc.text = '${p.$3}'; }),
+                        child: AnimatedContainer(duration: const Duration(milliseconds: 200), width: 132, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8), decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: selected ? P.accent : P.slate.withOpacity(.24), width: selected ? 1.5 : 1)),
+                          child: Row(children: [
+                            AnimatedContainer(duration: const Duration(milliseconds: 220), width: 22.0 * root, height: 22.0 / root, decoration: BoxDecoration(color: const Color(0xFFF2F0EC), borderRadius: BorderRadius.circular(3), border: Border.all(color: selected ? P.accent : P.slate.withOpacity(.55)))),
+                            const SizedBox(width: 9),
+                            Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [Text(p.$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color:P.text, fontSize:12, fontWeight:FontWeight.w600)), const SizedBox(height:3), Text('${p.$2}×${p.$3}', maxLines:1, overflow:TextOverflow.ellipsis, style: TextStyle(color:P.slate, fontSize:10))])),
+                            if (selected) Icon(Icons.check_circle, color:P.accent, size:15),
+                          ]),
+                        ),
+                      ));
+                    },
+                  )),
                   const SizedBox(height:8),
                   Row(children: [
                     Expanded(child: TextField(controller: wc, keyboardType: TextInputType.number, onChanged: (_) => setPreview(() {}), decoration: const InputDecoration(labelText: 'Largura'))),
                     const SizedBox(width: 8),
                     Expanded(child: TextField(controller: hc, keyboardType: TextInputType.number, onChanged: (_) => setPreview(() {}), decoration: const InputDecoration(labelText: 'Altura'))),
-                    const SizedBox(width: 8),
-                    Expanded(child: TextField(controller: fc, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'FPS'))),
                   ]),
+                  TextField(controller: fc, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Quadros por segundo (FPS)', prefixIcon: Icon(Icons.speed))),
                 ]),
               ),
               actions: [

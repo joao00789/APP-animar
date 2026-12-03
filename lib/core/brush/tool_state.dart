@@ -6,12 +6,13 @@ import 'brush_def.dart';
 import 'brush_store.dart';
 
 enum Mode { draw, fill, pick }
-enum ShapeKind { none, line, rect, ellipse }
+enum ShapeKind { none, line, rect, ellipse, triangle }
 
 class ToolState extends ChangeNotifier {
   Mode mode = Mode.draw;
   Sym sym = Sym.off;
   bool line = false, grid = false, lockRot = false, rulers = false;
+  bool quickShape = true;
   double gridSize = 64;
   ShapeKind shape = ShapeKind.none;
   bool shapeFill = false;

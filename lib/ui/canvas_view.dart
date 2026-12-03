@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../core/brush/brush_engine.dart';
 import '../core/brush/tool_state.dart';
 import '../core/engine/document.dart';
@@ -26,6 +28,12 @@ class _CanvasViewState extends State<CanvasView> {
   List<LiveStroke> _live = [];
   Offset? _tap;
   Stabilizer? _stab;
+  Timer? _holdTimer;
+  _QuickShape? _quickShape;
+  Rect? _quickBaseBounds;
+  Offset? _quickHoldPoint;
+
+  static const _quickShapeDelay = Duration(milliseconds: 480);
 
   @override
   void initState() {
@@ -35,6 +43,7 @@ class _CanvasViewState extends State<CanvasView> {
 
   @override
   void dispose() {
+    _holdTimer?.cancel();
     widget.fit.removeListener(_fit);
     super.dispose();
   }
@@ -83,6 +92,10 @@ class _CanvasViewState extends State<CanvasView> {
     if (_ptrs.length == 1 && !_gesture && t.mode != Mode.draw) {
       _tap = _toDoc(e.localPosition);
     } else if (_ptrs.length == 1 && !_gesture) {
+      _holdTimer?.cancel();
+      _quickShape = null;
+      _quickBaseBounds = null;
+      _quickHoldPoint = null;
       t.addHistory(t.color);
       final p = _toDoc(e.localPosition);
       _shapeStart = p; _shapePr = _pressure(e);
@@ -91,6 +104,10 @@ class _CanvasViewState extends State<CanvasView> {
       _live = [for (var i = 0; i < n; i++) LiveStroke(t.brush.copy(), t.color, t.color2)];
       _put(_stab!.add(p), _shapePr);
     } else if (_ptrs.length >= 2) {
+      _holdTimer?.cancel();
+      if (_quickShape != null && mounted) setState(() => _quickShape = null);
+      _quickBaseBounds = null;
+      _quickHoldPoint = null;
       _gesture = true;
       _live = [];
       _tap = null; _shapeStart = null;
@@ -122,13 +139,115 @@ class _CanvasViewState extends State<CanvasView> {
     } else if (t.shape == ShapeKind.ellipse) {
       final r = Rect.fromPoints(a,b);
       for (int i=0;i<=64;i++){ final ang=i/64*math.pi*2; pts.add(Offset(r.center.dx + r.width/2*math.cos(ang), r.center.dy + r.height/2*math.sin(ang))); }
+    } else if (t.shape == ShapeKind.triangle) {
+      final r = Rect.fromPoints(a, b);
+      pts.addAll([
+        Offset(r.center.dx, r.top),
+        r.bottomRight,
+        Offset(r.left, r.bottom),
+        Offset(r.center.dx, r.top),
+      ]);
     }
+    _setGeometry(pts, pr);
+  }
+
+  void _setGeometry(List<Offset> pts, double pr) {
+    final t = widget.tools;
     final d = widget.doc;
     final mirrors = [ (Offset p)=>p, ...mirrorFns(t.sym, d.w.toDouble(), d.h.toDouble())];
     for (var i=0;i<_live.length && i<mirrors.length;i++) {
       final s = _live[i]; s.pts.clear();
       for (final p in pts) s.pts.add(StrokePoint(mirrors[i](p), pr));
     }
+  }
+
+  void _scheduleQuickShape() {
+    final t = widget.tools;
+    if (!t.quickShape || t.mode != Mode.draw || t.shape != ShapeKind.none || t.line || _live.isEmpty) return;
+    _holdTimer?.cancel();
+    _holdTimer = Timer(_quickShapeDelay, _activateQuickShape);
+  }
+
+  void _activateQuickShape() {
+    if (!mounted || _ptrs.isEmpty || _gesture || _live.isEmpty) return;
+    final points = _live.first.pts;
+    if (points.length < 2) return;
+    final first = points.first.p;
+    final last = points.last.p;
+    final bounds = _bounds(points);
+    final diagonal = math.max(bounds.width, bounds.height);
+    if (diagonal < 8) return;
+    var length = 0.0;
+    for (var i = 1; i < points.length; i++) {
+      length += (points[i].p - points[i - 1].p).distance;
+    }
+
+    final closed = points.length >= 8 &&
+        (last - first).distance <= diagonal * .32 &&
+        bounds.width > 8 && bounds.height > 8 &&
+        length > diagonal * 1.45;
+    final chord = (last - first).distance;
+    final isLine = !closed && chord > 12 && length / chord < 1.38;
+    if (!closed && !isLine) return;
+
+    _quickShape = closed ? _QuickShape.ellipse : _QuickShape.line;
+    _quickBaseBounds = bounds;
+    _quickHoldPoint = _toDoc(_ptrs.values.first);
+    final pressure = points.last.pr;
+    if (closed) {
+      _setEllipse(bounds, pressure);
+    } else {
+      _setGeometry([first, _snapAngle(first, last)], pressure);
+    }
+    HapticFeedback.selectionClick();
+    setState(() {});
+    widget.doc.tick.value++;
+  }
+
+  Rect _bounds(List<StrokePoint> points) {
+    var left = points.first.p.dx, right = left;
+    var top = points.first.p.dy, bottom = top;
+    for (final point in points.skip(1)) {
+      left = math.min(left, point.p.dx).toDouble();
+      right = math.max(right, point.p.dx).toDouble();
+      top = math.min(top, point.p.dy).toDouble();
+      bottom = math.max(bottom, point.p.dy).toDouble();
+    }
+    return Rect.fromLTRB(left, top, right, bottom);
+  }
+
+  void _setEllipse(Rect r, double pressure) {
+    final pts = <Offset>[];
+    for (var i = 0; i <= 64; i++) {
+      final angle = i / 64 * math.pi * 2;
+      pts.add(Offset(r.center.dx + r.width / 2 * math.cos(angle),
+          r.center.dy + r.height / 2 * math.sin(angle)));
+    }
+    _setGeometry(pts, pressure);
+  }
+
+  void _adjustQuickShape(Offset p, double pressure) {
+    final shape = _quickShape;
+    if (shape == null) return;
+    if (shape == _QuickShape.line) {
+      _setGeometry([_shapeStart!, _snapAngle(_shapeStart!, p)], pressure);
+    } else {
+      final base = _quickBaseBounds!;
+      final delta = p - _quickHoldPoint!;
+      final rect = Rect.fromLTRB(
+        base.left - delta.dx,
+        base.top - delta.dy,
+        base.right + delta.dx,
+        base.bottom + delta.dy,
+      );
+      _setEllipse(Rect.fromLTRB(
+        rect.left,
+        rect.top,
+        math.max(rect.left + 1, rect.right).toDouble(),
+        math.max(rect.top + 1, rect.bottom).toDouble(),
+      ), pressure);
+    }
+    widget.doc.tick.value++;
   }
 
   void _move(PointerMoveEvent e) {
@@ -142,11 +261,14 @@ class _CanvasViewState extends State<CanvasView> {
     } else if (_live.isNotEmpty) {
       final t = widget.tools;
       final p = _toDoc(e.localPosition);
-      if (t.shape != ShapeKind.none || t.line) {
+      if (_quickShape != null) {
+        _adjustQuickShape(p, _pressure(e));
+      } else if (t.shape != ShapeKind.none || t.line) {
         _shapePoints(_shapeStart ?? p, p, _pressure(e));
         widget.doc.tick.value++;
       } else {
         if (_put(_stab!.add(p), _pressure(e))) widget.doc.tick.value++;
+        _scheduleQuickShape();
       }
     }
   }
@@ -167,14 +289,18 @@ class _CanvasViewState extends State<CanvasView> {
   }
 
   void _up(PointerEvent e, {bool commit = true}) {
+    _holdTimer?.cancel();
     _ptrs.remove(e.pointer);
     if (_ptrs.isEmpty) {
       if (commit && _live.isNotEmpty && !_gesture) widget.doc.commitStroke(_live);
       if (commit && _tap != null && !_gesture) _action(_tap!);
       _tap = null;
       _shapeStart = null;
+      _quickBaseBounds = null;
+      _quickHoldPoint = null;
       _live = [];
       _gesture = false;
+      if (_quickShape != null && mounted) setState(() => _quickShape = null);
       widget.doc.tick.value++;
     }
   }
@@ -210,12 +336,45 @@ class _CanvasViewState extends State<CanvasView> {
           onPointerUp: _up,
           onPointerCancel: (e) => _up(e, commit: false),
           child: ClipRect(
-              child: CustomPaint(
-                  size: bc.biggest,
-                  painter: _CanvasPainter(widget.doc, widget.tools, () => _m, () => _live.isEmpty ? null : _live))),
+            child: Stack(fit: StackFit.expand, children: [
+              CustomPaint(
+                painter: _CanvasPainter(widget.doc, widget.tools, () => _m,
+                    () => _live.isEmpty ? null : _live),
+              ),
+              if (_quickShape != null)
+                Positioned(
+                  top: 12,
+                  left: 0,
+                  right: 0,
+                  child: IgnorePointer(
+                    child: Center(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 180),
+                        child: Container(
+                          key: ValueKey(_quickShape),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: P.graphite.withOpacity(.94),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: P.accent.withOpacity(.5)),
+                          ),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(_quickShape == _QuickShape.line ? Icons.show_chart : Icons.circle_outlined, size: 16, color: P.accent),
+                            const SizedBox(width: 7),
+                            Text(_quickShape == _QuickShape.line ? 'Linha alinhada · arraste para ajustar' : 'Oval alinhado · arraste para ajustar', style: TextStyle(color: P.text, fontSize: 11, fontWeight: FontWeight.w600)),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
         );
       });
 }
+
+enum _QuickShape { line, ellipse }
 
 class _CanvasPainter extends CustomPainter {
   final Document d;
