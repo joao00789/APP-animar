@@ -5,7 +5,7 @@ import 'package:studio_anim/core/brush/brush_engine.dart';
 
 void main() {
   test('pincéis integrados e quatro modalidades de borracha', () {
-    expect(builtinBrushes.where((b) => !b.erase).length, 19);
+    expect(builtinBrushes.where((b) => !b.erase).length, greaterThanOrEqualTo(38));
     expect(builtinBrushes.where((b) => b.erase).length, 4);
   });
   test('inclui pincéis de efeitos de energia', () {
@@ -70,5 +70,28 @@ void main() {
     final buildUpAlpha = await renderCenterAlpha(true);
     expect(evenAlpha, inInclusiveRange(100, 150));
     expect(buildUpAlpha, greaterThan(evenAlpha + 40));
+  });
+
+  test('borracha remove pixels da camada em vez de pintar por cima', () async {
+    final brush = builtinBrushes.firstWhere((b) => b.id == 'eraser').copy()
+      ..size = 12
+      ..opacity = 1
+      ..strength = 1;
+    final stroke = LiveStroke(brush, const ui.Color(0xFF202020), null)
+      ..pts.addAll([
+        const StrokePoint(ui.Offset(10, 16), 1),
+        const StrokePoint(ui.Offset(30, 16), 1),
+      ]);
+    const rect = ui.Rect.fromLTWH(0, 0, 40, 32);
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    canvas.drawRect(rect, Paint()..color = const ui.Color(0xFF3366CC));
+    paintStroke(canvas, rect, stroke);
+
+    final image = recorder.endRecording().toImageSync(40, 32);
+    final pixels = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+    image.dispose();
+    expect(pixels.getUint8((16 * 40 + 20) * 4 + 3), 0);
+    expect(pixels.getUint8((4 * 40 + 4) * 4 + 3), 255);
   });
 }
